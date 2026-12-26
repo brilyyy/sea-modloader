@@ -1,0 +1,2 @@
+# Settings of skip-intro, at its default. Read when the game starts.
+title = true  # false: keep the title screen, you press the button yourself

@@ -1,0 +1,20 @@
+[package]
+name = "sea-script"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+arc-swap = "1"
+serde_json = "1"
+sea-vfs = { path = "../sea-vfs" }
+mlua = { version = "0.12.3", features = ["luau"] }
+sha2 = "0.10"
+toml = { version = "1", default-features = false, features = ["display", "parse", "std", "serde"] }
+png = "0.18"
+# MP3 only. MPL-2.0.
+symphonia = { version = "0.6", default-features = false, features = ["mp3"] }
+
+[dev-dependencies]
+tempfile = "3"

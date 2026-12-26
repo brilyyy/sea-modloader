@@ -1,0 +1,8 @@
+/target
+# Game files are copyrighted: never commit them.
+/references
+/CLAUDE.local.md
+# Mods and plugins that follow the work of others, and their tests: local only.
+/modules
+/private
+/crates/sea-script/tests/modules_*.rs

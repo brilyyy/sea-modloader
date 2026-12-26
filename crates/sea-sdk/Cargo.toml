@@ -1,0 +1,10 @@
+[package]
+name = "sea-sdk"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license = "MIT"
+
+[[example]]
+name = "hook_own"
+crate-type = ["cdylib"]

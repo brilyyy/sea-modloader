@@ -1,0 +1,6 @@
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"
+
+[env]
+# Vendored Luau uses C++ exceptions. Link the MinGW runtime into the binary.
+CXXSTDLIB_x86_64_pc_windows_gnu = "static:-bundle=stdc++"

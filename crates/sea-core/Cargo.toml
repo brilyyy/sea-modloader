@@ -1,0 +1,37 @@
+[package]
+name = "sea-core"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+# The patcher loads `sea\sea.dll`.
+name = "sea"
+crate-type = ["cdylib"]
+
+[dependencies]
+sea-script = { path = "../sea-script" }
+sea-sdk = { path = "../sea-sdk" }
+sea-vfs = { path = "../sea-vfs" }
+memchr = "2"
+toml = { version = "1", default-features = false, features = ["parse", "std", "serde"] }
+iced-x86 = { version = "1.22", default-features = false, features = ["std", "decoder", "encoder", "instr_info"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_System_Diagnostics_ToolHelp", "Win32_System_Kernel",
+    "Win32_System_Memory", "Win32_System_ProcessStatus", "Win32_Security", "Win32_System_Diagnostics_Debug", "Win32_System_LibraryLoader",
+    "Win32_System_SystemServices", "Win32_System_Threading",
+    "Win32_Globalization", "Win32_Storage_FileSystem",
+    "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging",
+    # XInput types (the DLL itself is loaded at run time) and waveOut.
+    "Win32_UI_Input_XboxController", "Win32_Media", "Win32_Media_Audio",
+] }
+# The logo on the overlay.
+png = "0.18"
+# Typed D3D11 and DXGI calls for the overlay.
+windows = { version = "0.62", features = [
+    "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Direct3D_Fxc", "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi", "Win32_System_Memory", "Win32_UI_WindowsAndMessaging",
+] }

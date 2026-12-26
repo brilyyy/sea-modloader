@@ -1,0 +1,28 @@
+# Sea's settings, each at its default. Changes need a game restart.
+
+[sea]
+# The Sea version this file was written for. Sea warns in sea.log when it does not fit.
+version = "0.18.1"
+# Active mods (folders in sea/mods). If two change the same thing, the first one wins.
+# Write "native:<id>" to also let the mod's plugin.dll run, with full access to your computer.
+mods = []
+
+[sea.livecpk]
+# Use the livecpk folders, those of mods included.
+enabled = true
+# More folders of loose files, relative to the game folder, after all mods. Example: ["sea/livecpk"]
+roots = []
+
+[sea.overlay]
+# Show the panel.
+enabled = true
+# The key that opens it.
+key = "F1"
+
+[sea.probe]
+# Extra log lines about file loading, for finding problems.
+cpk_prepare = false
+# Extra log lines about the match, for finding problems.
+match = false
+# Report exhibitions to mods as matches of this tournament and stage (53: a final), for trying mods.
+# pretend = { tournament = 4, stage = 53 }

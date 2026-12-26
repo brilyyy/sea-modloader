@@ -1,0 +1,180 @@
+#![forbid(unsafe_code)]
+
+//! Installs, removes or reports the Sea patch in the game's exe. Only the five exact exes it
+//! knows by hash are accepted, and the file is replaced only by a verified temporary copy.
+
+mod patch;
+
+use sha2::{Digest, Sha256};
+use std::{
+    env, fs,
+    io::{self, Write},
+    path::Path,
+};
+use tempfile::NamedTempFile;
+
+const ORIGINAL: &str = "original";
+const SEA: &str = "sea-installed";
+const SIDER: &str = "sider-installed";
+/// The size of all known exes.
+const SIZE: u64 = 461_007_872;
+
+fn main() -> io::Result<()> {
+    let mut args = env::args_os().skip(1);
+    let command = args.next().unwrap_or_else(|| "status".into());
+    let path = args.next().unwrap_or_else(|| "FL_2027.exe".into());
+    let Some(command @ ("install" | "uninstall" | "status")) = command.to_str() else {
+        return Err(io::Error::other(
+            "usage: sea-patcher [install|uninstall|status] [path-to-exe]",
+        ));
+    };
+    if args.next().is_some() {
+        return Err(io::Error::other("too many arguments"));
+    }
+    println!("{}", run(command, Path::new(&path))?);
+    Ok(())
+}
+
+/// Carries out `command` and returns the state the exe is in afterwards.
+fn run(command: &str, path: &Path) -> io::Result<&'static str> {
+    let path = path.canonicalize()?;
+    let mut bytes = read(&path)?;
+    let before = state(&bytes);
+    let digest = Sha256::digest(&bytes);
+    let after = match (command, before) {
+        ("status", _) | ("install", SEA) | ("uninstall", ORIGINAL) => return Ok(before),
+        ("install", ORIGINAL) => SEA,
+        ("uninstall", SEA) => ORIGINAL,
+        _ => {
+            return Err(io::Error::other(format!(
+                "{before}: restore the original first (e.g. FL_2027.exe.pre-sider)"
+            )));
+        }
+    };
+    let dir = path
+        .parent()
+        .ok_or_else(|| io::Error::other("missing parent"))?;
+    let mut temp = NamedTempFile::new_in(dir)?;
+    patch::apply(&mut bytes, after == SEA);
+    temp.write_all(&bytes)?;
+    drop(bytes);
+    if state(&read(temp.path())?) != after {
+        return Err(io::Error::other("temporary file verification failed"));
+    }
+    temp.as_file()
+        .set_permissions(fs::metadata(&path)?.permissions())?;
+    temp.as_file().sync_all()?;
+
+    if after == SEA {
+        keep_backup(&path, dir, &digest)?;
+    }
+    if state(&read(&path)?) != before {
+        return Err(io::Error::other("exe changed during patching"));
+    }
+    temp.persist(path)?;
+    Ok(after)
+}
+
+/// Keeps the original exe as `<exe>.pre-sea`. An existing backup is never replaced, only checked:
+/// it must be the very exe being patched, whose SHA-256 is `digest`.
+fn keep_backup(exe: &Path, dir: &Path, digest: &[u8]) -> io::Result<()> {
+    let mut name = exe.as_os_str().to_owned();
+    name.push(".pre-sea");
+    let backup = Path::new(&name);
+    // A hard link is instant; copy where the filesystem has none.
+    if !backup.try_exists()? && fs::hard_link(exe, backup).is_err() {
+        let mut copy = NamedTempFile::new_in(dir)?;
+        io::copy(&mut fs::File::open(exe)?, &mut copy)?;
+        copy.as_file().sync_all()?;
+        copy.persist_noclobber(backup)?;
+    }
+    if fs::symlink_metadata(backup)?.is_symlink() || Sha256::digest(read(backup)?)[..] != *digest {
+        return Err(io::Error::other(
+            "the .pre-sea backup is not this exe; refusing to overwrite it: move or rename it, then install again",
+        ));
+    }
+    Ok(())
+}
+
+// Pin every byte including both patch regions. Mixed and partial installs are unknown.
+fn state(bytes: &[u8]) -> &'static str {
+    match format!("{:x}", Sha256::digest(bytes)).as_str() {
+        // The game's own exe, and the same build as SkillMod leaves it (imports SkillMod.dll).
+        "ef263e8533d7bf1470c7e67b33a3ccdb5b31114bdf57ea47c3cb75b6a09642d1"
+        | "8d4c47cdba44723b286a9297911e2583ac0b6d0e18d1701fc6085e03428de3b9" => ORIGINAL,
+        "8abc9d36aa5c7da4c4ebc1f0cdf5b7585a3f4e88382a2c0df1879b10408c30f6"
+        | "63861d19af6088a5ce1627186d4178b68dd14faefb7e1c925637b3a560b435ff" => SEA,
+        "053a55a75ea917109e427ae2a47c704874f92bce39b34600ad743f62f086c525" => SIDER,
+        _ => "unknown",
+    }
+}
+
+/// The whole file, or nothing if its size already shows it is none of the known exes.
+fn read(path: &Path) -> io::Result<Vec<u8>> {
+    if fs::metadata(path)?.len() != SIZE {
+        return Ok(Vec::new());
+    }
+    fs::read(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn refuse_unknown() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("game.exe");
+        fs::write(&path, b"other").unwrap();
+        for action in ["install", "uninstall"] {
+            assert!(run(action, &path).is_err());
+            assert_eq!(fs::read(&path).unwrap(), b"other");
+        }
+    }
+
+    #[test]
+    #[ignore = "set SEA_ORIGINAL to a clean FL_2027.exe"]
+    fn round_trip() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("FL_2027.exe");
+        fs::copy(env::var_os("SEA_ORIGINAL").unwrap(), &path)?;
+        let start = fs::read(&path)?;
+        assert_eq!(run("status", &path)?, ORIGINAL);
+        assert_eq!(run("install", &path)?, SEA);
+        assert_eq!(run("status", &path)?, SEA);
+        assert_eq!(
+            run("status", &dir.path().join("FL_2027.exe.pre-sea"))?,
+            ORIGINAL
+        );
+        assert_eq!(run("uninstall", &path)?, ORIGINAL);
+        assert_eq!(run("status", &path)?, ORIGINAL);
+        assert!(fs::read(&path)? == start);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set SEA_ORIGINAL to a clean FL_2027.exe"]
+    fn refuse_other_backup() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("FL_2027.exe");
+        let backup = dir.path().join("FL_2027.exe.pre-sea");
+        fs::copy(env::var_os("SEA_ORIGINAL").unwrap(), &path)?;
+        let start = fs::read(&path)?;
+        // The other original: the two import names swapped between the game's and SkillMod's.
+        let mut other = start.clone();
+        for (at, own) in [
+            (0x339779c, b"XINPUT1_3.dll"),
+            (0x1b569d92, b"xinput1_3.dll"),
+        ] {
+            let name = &mut other[at..at + own.len()];
+            let new = if name == own { b"SkillMod.dll\0" } else { own };
+            name.copy_from_slice(new);
+        }
+        assert_eq!(state(&other), ORIGINAL);
+        fs::write(&backup, &other)?;
+        assert!(run("install", &path).is_err());
+        assert!(fs::read(&path)? == start);
+        assert!(fs::read(&backup)? == other);
+        Ok(())
+    }
+}

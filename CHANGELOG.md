@@ -1,0 +1,152 @@
+# Changelog
+
+What changed in each version of Sea, newest first. All of these are previews.
+
+## 0.18.1 (2026-12-26)
+
+Sea runs on the original exe.
+
+### Fixed
+
+- Sea accepts the game's own `FL_2027.exe`. Before, it only knew the copy changed by SkillMod.
+- Waiting for the disk no longer counts against a script's 50 ms. A busy disk could stop a callback halfway and leave only some of its files replaced.
+  The free time is [up to 2 seconds per callback](docs/SCRIPTING.md#how-scripts-run).
+
+## 0.18.0 (2026-12-25)
+
+Mods can talk to each other, make files and show their own settings page.
+
+### New
+
+- [`ctx.provide`](docs/SCRIPTING.md#files-made-by-the-script) replaces a game file with data that the script made.
+- [`ctx.served`](docs/SCRIPTING.md#reading-what-is-served) reads the file that other mods give the game.
+- [`ctx.settings`](docs/SCRIPTING.md#settings-page) puts sliders, toggles and choices on the mod's overlay page.
+- [Messages and calls](docs/SCRIPTING.md#messages-and-calls) between scripts, plugins and mods.
+- [`require`](docs/SCRIPTING.md#modules) splits a script over several files.
+- [Type definitions](docs/SCRIPTING.md#editor-support), so your editor can check a script.
+- [Plugins](docs/PLUGINS.md#services) get the score, the kits, sound, saved values and the game rules. This is plugin ABI 1.2.
+
+## 0.17.2 (2026-12-25)
+
+### Fixed
+
+- A replaced file loads even if its path on the disk has letters outside ASCII, such as é.
+
+## 0.17.1 (2026-12-25)
+
+### New
+
+- Four more [key names](docs/SCRIPTING.md#overlay-keys-and-saved-values): `Enter`, `Escape`, `Backspace` and `Minus`.
+
+## 0.17.0 (2026-12-25)
+
+One rule can cover many folders, and plugins see more of the match.
+
+### New
+
+- A [rewrite rule](docs/SCRIPTING.md#replacing-a-file) can have `*` in place of one folder.
+- `ctx.overlay.is_open` tells a script whether its page is on the screen.
+- [Plugins](docs/PLUGINS.md#services) can show images and ask which file the game would get without them. They also get the stage, season, time and weather.
+  This is plugin ABI 1.1. Older plugins still load.
+
+## 0.16.2 (2026-12-25)
+
+### Fixed
+
+- Replaced stadiums such as Old Trafford are no longer black. The game got the size of the new file but the data of the old one.
+
+## 0.16.1 (2026-12-25)
+
+### New
+
+- [`pretend`](docs/SCRIPTING.md#match-information) in `sea.toml` shows mods an exhibition as another match. You can test a mod for a cup final without playing the cup.
+
+## 0.16.0 (2026-12-25)
+
+### New
+
+- [Match information](docs/SCRIPTING.md#match-information) has the season, time and weather.
+- A [game rule](docs/SCRIPTING.md#game-rules) can ask for a stage, such as only the final.
+
+## 0.15.3 (2026-12-25)
+
+### Faster
+
+- A [mounted folder](docs/SCRIPTING.md#mounting-a-folder) is read only where the game asks for a file. It can hold any number of files. The limit was 20,000.
+
+## 0.15.2 (2026-12-25)
+
+### New
+
+- The overlay key always shows something: a small bar with Sea's logo and version. Before, nothing happened if no mod had text.
+- The overlay uses Cascadia Mono, which comes with Sea.
+- `Space` is a key name.
+
+## 0.15.1 (2026-12-24)
+
+### Faster
+
+- Sea no longer scans the LiveCPK folders at the start. It reads a folder when the game first asks for a file in it.
+- A replaced file is opened once, not twice.
+- The DLLs are smaller.
+
+## 0.15.0 (2026-12-24)
+
+One list for all mods.
+
+### Changed
+
+- [`sea.toml`](README.md#seatoml) has everything under `[sea]`.
+- Mods and plugins share the list `mods`. Write `native:` before a name to let its plugin run.
+
+### New
+
+- Sea logs a warning if `sea.toml` was written for another version.
+
+## 0.14.0 (2026-12-24)
+
+### New
+
+- [`ctx.toml`](docs/SCRIPTING.md#files-and-settings) reads a TOML file of the mod.
+
+## 0.13.0 (2026-12-24)
+
+### New
+
+- [`ctx.game.video`](docs/SCRIPTING.md#competition-videos) picks the video before a match of a league or cup. We haven't seen it in the game yet.
+
+## 0.12.0 (2026-12-24)
+
+### New
+
+- A [game rule](docs/SCRIPTING.md#game-rules) can ask for a season, and can set the weather to cloudy.
+- The plugin [skip-intro](plugins/skip-intro/README.md) skips the logos, the opening movie and the title screen.
+
+## 0.11.0 (2026-12-24)
+
+### New
+
+- [`ctx.sound`](docs/SCRIPTING.md#images-and-sound) plays MP3 files as well as WAV, and can fade out.
+
+## 0.10.0 (2026-12-24)
+
+### New
+
+- [`ctx.game.uniform`](docs/SCRIPTING.md#sleeve-badges-and-the-armband) sets the sleeve badges of both teams and the UEFA armband.
+
+### Fixed
+
+- A file larger than the original is no longer cut off. The game could load forever.
+
+## 0.9.0 (2026-12-24)
+
+The first version with a number.
+
+### New
+
+- Files in a mod folder replace the ones in the CPK archives, while the game runs.
+- Luau scripts in a sandbox. Saving a script reloads it.
+- Scripts can see the teams, the score and the clock, and change the stadium, weather, kits and camera.
+- Text, images, sounds, keys and controller buttons for scripts.
+- Native plugins in Rust.
+- `sea-patcher.exe` adds Sea to the game's exe, and takes it out again.
