@@ -47,7 +47,7 @@ pub fn install(base: usize, log: &File) -> io::Result<()> {
             log: log.try_clone()?,
         })
         .map_err(|_| io::Error::other("kit hook already initialized"))?;
-    // SAFETY: KITS-CHANGE.md verified the MS x64 ABI (loader, passed through) and the prologue.
+    // SAFETY: read from the game: the MS x64 ABI (loader, passed through) and the prologue.
     unsafe { hook::install(base, &KIT_LOAD, load as Load as usize, &ORIGINAL) }
 }
 

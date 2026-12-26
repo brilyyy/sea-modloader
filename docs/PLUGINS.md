@@ -150,8 +150,8 @@ fn evening(host: &Host) -> Result<(), Error> {
 # fn main() {}
 ```
 
-`served(path) -> Option<PathBuf>` has no Luau counterpart. It returns the file that Sea would give the game for `path` at this moment,
-if this mod were not there. So it leaves out this mod's rules, mounts and `livecpk/` folder. `None` means the game's own file.
+`served(path) -> Option<PathBuf>` is like [`ctx.served`](SCRIPTING.md#reading-what-is-served), but it returns where the file is, not its bytes. It is the file that Sea would give the game for `path` at this moment,
+if this mod were not there. So it leaves out this mod's rules, mounts and `replace_cpk/` folder. `None` means the game's own file.
 This is the same lookup the game uses. A plugin can build its file from another mod's file (a stadium pack, for example),
 and then `rewrite` the path to it. Another mod may change the answer a moment after the same event. If that matters, ask again on a timer.
 
@@ -200,7 +200,7 @@ Both still get their keys. Between mods, the order of `mods` decides, as before.
 
 | `Host` | |
 |---|---|
-| `build() -> &str` | the name of the game build, a SHA-256 (see [INTERNALS](INTERNALS.md)). Refuse the builds you do not know |
+| `build() -> &str` | the name of the game build, a SHA-256, the same for every exe Sea accepts. It is in [`docs/INTERNALS.md`](INTERNALS.md) in the repository. Refuse the builds you do not know |
 | `find("48 8b ?? 05")` | the one place in the game's image that matches; none or two is an error |
 | `read(address, &mut buf)` | copy; an unreadable address is an error |
 | `write(address, &bytes)` | also read-only and code pages; protection is restored |

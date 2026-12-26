@@ -1,5 +1,5 @@
-//! The game's file loader object: the fields LiveCPK reads, and rewrites to serve a loose file.
-//! Offsets are in LIVECPK.md.
+//! The game's file loader object: the fields Sea reads, and rewrites to serve a loose file.
+//! Offsets are in docs/INTERNALS.md.
 
 #[cfg(windows)]
 use crate::patch::memory;

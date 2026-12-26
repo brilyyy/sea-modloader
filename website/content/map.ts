@@ -59,7 +59,6 @@ export const GROUPS: Group[] = [
   { name: 'Inside Sea', pages: [
     { path: '/docs/design', name: 'Design', parts: ['docs/DESIGN.md'], about: 'Why Sea is as it is.' },
     { path: '/docs/contributing', name: 'Contributing', parts: [`${C}#`, `${C}#rules`, `${C}#license-of-what-you-send`, `${C}#layout`, `${C}#checks`, `${C}#release-files`], title: 'Contributing', about: 'Rules, layout and checks for work on Sea itself.' },
-    { path: '/docs/internals', name: 'Game internals', parts: ['docs/INTERNALS.md'], about: 'What is known about the exe.' },
     { path: '/docs/credits', name: 'Credits and license', parts: [`${G}#credits-and-license`], about: 'Whose ideas and libraries Sea builds on.' },
   ] },
 ]

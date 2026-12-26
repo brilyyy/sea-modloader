@@ -171,7 +171,7 @@ fn team_ids(s: &Snapshot) -> [Option<u32>; 2] {
 }
 
 fn with_kits(info: MatchInfo, keys: [u32; 4]) -> MatchInfo {
-    // Outfield and goalkeeper reset keys; ordinals are 0..=8 (KITS.md).
+    // Outfield and goalkeeper reset keys; ordinals are 0..=8.
     let number = |key: u32| {
         let ordinal = key & 0x7f;
         (key != 0xffff_c000 && key != 0xffff_c080 && ordinal < 9).then_some(ordinal + 1)

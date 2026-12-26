@@ -91,7 +91,7 @@
   /* footer: the seabed, darker the deeper it goes */
   .site-footer { position: relative; z-index: 2; overflow: clip; background: linear-gradient(var(--sand), #5A514200 72px), url(/noise.png), url(/ripples.svg), linear-gradient(var(--sand), #3A342A); padding: 40px 20px 104px; }
   .copyright { position: relative; z-index: 1; max-width: 1144px; margin: 56px auto 0; text-align: center; color: var(--foam); }
-  .sand-name { display: block; width: 100%; height: auto; margin-top: 4px; overflow: visible; }
+  .sand-name { display: block; width: clamp(300px, 36vw, 440px); max-width: 100%; height: auto; margin: 4px auto 0; overflow: visible; }
   .sand-name text { font: 700 168px var(--font-display); font-stretch: 150%; }
   .sand-name .heap { fill: #A08F6E; opacity: .5; } .sand-name .rim { fill: #A8966F; } .sand-name .ground { fill: #211C15; }
   .sand-name .year { font-size: 42px; font-stretch: 112%; fill: #DCCBA6; } .sand-name .cut { fill: #14100B; }

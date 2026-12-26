@@ -14,7 +14,7 @@ const all = demos(parseBenchmark(readFileSync(new URL('../../../BENCHMARK.md', i
 test('files: layer first, then the order of the mods; an empty file falls through', () => {
   let s = run(files, files.initial(), [['tab', 'two']]); assert.deepEqual(winner(s), { layer: 2, mod: 0 })
   s = files.act(s, 'swap'); assert.deepEqual(winner(s), { layer: 2, mod: 1 })
-  assert.deepEqual(winner(files.act(s, 'cell', '0.1')), { layer: 1, mod: 0 }) // a mount of the second mod beats livecpk of the first
+  assert.deepEqual(winner(files.act(s, 'cell', '0.1')), { layer: 1, mod: 0 }) // a mount of the second mod beats replace_cpk of the first
   assert.deepEqual(winner(files.act(s, 'tab', 'empty')), { layer: 2, mod: 0 })
   s = files.act(files.act(s, 'tab', 'new'), 'disk'); assert.equal(winner(s), null); assert.deepEqual(winner(wait(files, s, 2.1)), { layer: 2, mod: 0 })
 })

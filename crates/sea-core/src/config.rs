@@ -10,28 +10,31 @@ use std::{
 
 #[derive(Debug, Default, PartialEq)]
 pub struct Config {
-    /// `[sea.livecpk] enabled`: false turns off every root, mods included.
+    /// `[sea.replace_cpk] enabled`: false turns off every root, mods included.
     pub enabled: bool,
     /// Valid mod ids in priority order, `/` separated.
     pub mods: Vec<String>,
     /// The ids of `mods` written as `native:<id>`: their `plugin.dll` may load.
     pub native: Vec<String>,
-    /// `[sea.livecpk] roots`, ranked below all mods.
+    /// `[sea.replace_cpk] roots`, ranked below all mods.
     pub roots: Vec<PathBuf>,
     /// One log line per mod id that was skipped.
     pub skipped: Vec<String>,
 }
 
-/// The mods and LiveCPK roots. An error means that none of it can be used.
+/// The mods and `replace_cpk` roots. An error means that none of it can be used.
 pub fn config(src: &str, game: &Path) -> Result<Config, &'static str> {
     let sea = sea(src)?;
-    let livecpk = match sea.get("livecpk") {
-        Some(v) => Some(v.as_table().ok_or("expected [sea.livecpk]")?),
+    // `livecpk` is its name before 0.19.
+    let replace = match sea.get("replace_cpk").or_else(|| sea.get("livecpk")) {
+        Some(v) => Some(v.as_table().ok_or("expected [sea.replace_cpk]")?),
         None => None,
     };
     let mut config = Config {
-        enabled: match livecpk.and_then(|s| s.get("enabled")) {
-            Some(v) => v.as_bool().ok_or("expected boolean sea.livecpk.enabled")?,
+        enabled: match replace.and_then(|s| s.get("enabled")) {
+            Some(v) => v
+                .as_bool()
+                .ok_or("expected boolean sea.replace_cpk.enabled")?,
             None => true,
         },
         ..Config::default()
@@ -40,9 +43,12 @@ pub fn config(src: &str, game: &Path) -> Result<Config, &'static str> {
         add_mods(&mut config, list)?;
     }
     if config.enabled
-        && let Some(list) = livecpk.and_then(|s| s.get("roots"))
+        && let Some(list) = replace.and_then(|s| s.get("roots"))
     {
-        for v in list.as_array().ok_or("expected sea.livecpk.roots array")? {
+        for v in list
+            .as_array()
+            .ok_or("expected sea.replace_cpk.roots array")?
+        {
             let root = v.as_str().ok_or("expected string root")?;
             relative(root).ok_or("expected relative root under game directory")?;
             config.roots.push(game.join(root));
@@ -105,7 +111,7 @@ pub fn warnings(src: &str, running: &str) -> Vec<String> {
     for (key, instead) in [
         ("mods", "use mods in [sea]"),
         ("native", r#"write "native:<id>" in [sea] mods"#),
-        ("livecpk", "use [sea.livecpk]"),
+        ("livecpk", "use [sea.replace_cpk]"),
         ("overlay", "use [sea.overlay]"),
         ("probe", "use [sea.probe]"),
     ] {
@@ -125,6 +131,14 @@ pub fn warnings(src: &str, running: &str) -> Vec<String> {
             r#"warning: sea.toml: [sea] native is ignored: write "native:<id>" in [sea] mods"#
                 .into(),
         );
+    }
+    if let Some(sea) = sea.filter(|s| s.contains_key("livecpk")) {
+        lines.push(if sea.contains_key("replace_cpk") {
+            "warning: sea.toml: [sea.livecpk] is ignored: [sea.replace_cpk] is there too".into()
+        } else {
+            "warning: sea.toml: [sea.livecpk] is now called [sea.replace_cpk], the old name still works"
+                .into()
+        });
     }
     let problem = match sea.and_then(|s| s.get("version")) {
         None => format!("no [sea] version (this is Sea {running})"),
@@ -261,19 +275,25 @@ mod tests {
 
         // `enabled` defaults to true; `roots` to empty.
         assert_eq!(
-            parse("[sea.livecpk]\nroots=['b','a']").roots,
+            parse("[sea.replace_cpk]\nroots=['b','a']").roots,
             [game.join("b"), game.join("a")]
         );
-        for src in ["[sea]", "[sea.livecpk]", "[sea.livecpk]\nroots=[]"] {
+        for src in ["[sea]", "[sea.replace_cpk]", "[sea.replace_cpk]\nroots=[]"] {
             assert!(parse(src).enabled && parse(src).roots.is_empty());
         }
 
-        let off = parse("[sea]\nmods=['a']\n[sea.livecpk]\nenabled=false\nroots=['b']");
+        let off = parse("[sea]\nmods=['a']\n[sea.replace_cpk]\nenabled=false\nroots=['b']");
         assert!(!off.enabled && off.roots.is_empty());
 
         let mods = parse("sea.mods=['b', 'add-on\\x', 'a/']");
         assert!(mods.enabled && mods.skipped.is_empty() && mods.native.is_empty());
         assert_eq!(mods.mods, ["b", "add-on/x", "a"]);
+
+        // The old name counts only without the new one.
+        let old = "[sea.livecpk]\nroots=['b']";
+        assert_eq!(parse(old).roots, [game.join("b")]);
+        let both = format!("{old}\n[sea.replace_cpk]\nroots=['c']");
+        assert_eq!(parse(&both).roots, [game.join("c")]);
 
         // The old layout is not read.
         let old = parse("mods=['a']\nnative=['a']\n[livecpk]\nroots=['b']");
@@ -304,7 +324,7 @@ mod tests {
             assert!(c.native.is_empty(), "{id}");
             assert_eq!(c.skipped.len(), 1, "{id}");
             assert!(
-                config(&format!("sea.livecpk.roots=[{id}]"), game).is_err(),
+                config(&format!("sea.replace_cpk.roots=[{id}]"), game).is_err(),
                 "{id}"
             );
         }
@@ -314,10 +334,10 @@ mod tests {
             "sea=1",
             "sea.mods='a'",
             "sea.mods=[1]",
-            "sea.livecpk=true",
-            "sea.livecpk.enabled=1",
-            "sea.livecpk.roots='a'",
-            "sea.livecpk.roots=[1]",
+            "sea.replace_cpk=true",
+            "sea.replace_cpk.enabled=1",
+            "sea.replace_cpk.roots='a'",
+            "sea.replace_cpk.roots=[1]",
             "[sea",
         ] {
             assert!(config(src, game).is_err(), "{src}");
@@ -325,6 +345,13 @@ mod tests {
         assert!(overlay("sea=1").is_err());
         assert!(enabled("sea=1").is_err());
         assert!(match_enabled("sea=1").is_err());
+    }
+
+    #[test]
+    fn byte_order_mark() {
+        // Some editors on Windows put one at the start.
+        let c = config("\u{feff}[sea]\r\nmods = ['a']\r\n", Path::new("game")).unwrap();
+        assert_eq!(c.mods, ["a"]);
     }
 
     #[test]
@@ -396,12 +423,21 @@ mod tests {
             [
                 "warning: sea.toml: top-level mods is ignored: use mods in [sea]",
                 "warning: sea.toml: top-level native is ignored: write \"native:<id>\" in [sea] mods",
-                "warning: sea.toml: top-level livecpk is ignored: use [sea.livecpk]",
+                "warning: sea.toml: top-level livecpk is ignored: use [sea.replace_cpk]",
                 "warning: sea.toml: top-level overlay is ignored: use [sea.overlay]",
                 "warning: sea.toml: top-level probe is ignored: use [sea.probe]",
                 "warning: sea.toml: [sea] native is ignored: write \"native:<id>\" in [sea] mods",
             ]
         );
+    }
+
+    #[test]
+    fn old_name_warnings() {
+        let check =
+            |tables: &str| warnings(&format!("[sea]\nversion='0.19.0'\n{tables}"), "0.19.0");
+        assert!(check("[sea.replace_cpk]").is_empty());
+        assert!(check("[sea.livecpk]")[0].ends_with("the old name still works"));
+        assert!(check("[sea.livecpk]\n[sea.replace_cpk]")[0].contains("[sea.livecpk] is ignored"));
     }
 
     #[test]
@@ -436,13 +472,13 @@ mod tests {
         }
         keys.sort();
         let all = [
-            "livecpk.enabled",
-            "livecpk.roots",
             "mods",
             "overlay.enabled",
             "overlay.key",
             "probe.cpk_prepare",
             "probe.match",
+            "replace_cpk.enabled",
+            "replace_cpk.roots",
             "version",
         ];
         assert_eq!(keys, all);

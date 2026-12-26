@@ -7,7 +7,7 @@ import { Header } from '@/components/header'
 import { NotFound } from '@/components/not-found'
 import { Overlays } from '@/components/overlays'
 import { ENTER, loadMotion, SPRING } from '@/lib/motion'
-import { at, depthOf, trimSlash } from '@/lib/site'
+import { at, depthOf, SITE, trimSlash } from '@/lib/site'
 import styles from '@/styles.css?url'
 
 export const Route = createRootRoute({
@@ -19,6 +19,15 @@ export const Route = createRootRoute({
       // one match alone is the root answering for an unknown address
       { title: matches.length === 1 ? 'There is no page here | Sea' : 'Sea, a mod loader for FL_2027' },
       { name: 'description', content: 'Change files, rules and matches in FL_2027 while the game runs. Write the mods yourself or let your coding agent do it.' },
+      { property: 'og:site_name', content: 'Sea' },
+      { property: 'og:type', content: 'website' },
+      { property: 'og:title', content: 'Sea, a mod loader for FL_2027' },
+      { property: 'og:description', content: 'Free and open source. Change kits, faces, weather and more, and write your own mods.' },
+      { property: 'og:image', content: `${SITE}/social.png` },
+      { property: 'og:image:width', content: '1200' },
+      { property: 'og:image:height', content: '630' },
+      { property: 'og:image:alt', content: 'Sea. Endless modding possibilities.' },
+      { name: 'twitter:card', content: 'summary_large_image' },
     ],
     links: [
       { rel: 'preload', href: '/fonts/anybody.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },

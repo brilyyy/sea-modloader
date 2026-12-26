@@ -1,4 +1,4 @@
-//! `sea.dll`, the part of Sea that runs inside the game. [`startup`] is where to start reading.
+//! `sea.dll`, the part of Sea that runs inside the game. `startup` is where to start reading.
 
 #[cfg(any(windows, test))]
 mod config;
@@ -12,7 +12,7 @@ mod game;
 mod input;
 #[cfg(windows)]
 mod last_error;
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 mod mods;
 #[cfg(any(windows, test))]
 mod overlay;

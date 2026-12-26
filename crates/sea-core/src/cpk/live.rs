@@ -1,6 +1,6 @@
 //! Swaps the file a loader is about to read for a loose one: a script's choice, or a file under a
-//! LiveCPK root. The game's own disk backend opens it, and Sea keeps it open while the loader has
-//! it (LIVECPK.md). Called from the hooks in `prepare`.
+//! `replace_cpk` root. The game's own disk backend opens it, and Sea keeps it open while the loader has
+//! it (docs/INTERNALS.md). Called from the hooks in `prepare`.
 
 use crate::{
     cpk::{self, DISK_BACKEND, disk_path, kept::Kept, loader},
@@ -45,7 +45,7 @@ struct Pin {
 
 impl Drop for Pin {
     fn drop(&mut self) {
-        // SAFETY: only Sea's successful opens enter this map. See LIVECPK.md.
+        // SAFETY: only Sea's successful opens enter this map. See docs/INTERNALS.md.
         unsafe { (self.close)(self.object) };
     }
 }
@@ -55,7 +55,7 @@ impl Drop for Pin {
 enum Source {
     /// The `ctx` call that chose it.
     Script(&'static str),
-    /// A LiveCPK root.
+    /// A `replace_cpk` root.
     Root,
 }
 
@@ -208,7 +208,7 @@ impl Live {
         Ok(true)
     }
 
-    /// What may replace `name`, best first: the scripts' choices, then the LiveCPK roots.
+    /// What may replace `name`, best first: the scripts' choices, then the `replace_cpk` roots.
     fn candidates<'a>(
         &'a self,
         name: &'a str,
@@ -337,7 +337,7 @@ impl Live {
 
     fn warn(&self, bytes: &[u8], e: io::Error, mut log: &File) {
         let line = format!(
-            "livecpk fallback path={:?}: {e}\n",
+            "replace_cpk fallback path={:?}: {e}\n",
             String::from_utf8_lossy(bytes)
         );
         // Once per path and cause: the game may request a broken file repeatedly.
@@ -356,12 +356,12 @@ fn log_replacement(mut log: &File, n: u64, name: &str, file: &Candidate, len: u6
             let root = cpk::root(path, name);
             writeln!(
                 log,
-                "livecpk replace n={n} path={name:?} root={root:?} len={len} file={path:?}"
+                "replace_cpk n={n} path={name:?} root={root:?} len={len} file={path:?}"
             )
         }
         Source::Script(call) => writeln!(
             log,
-            "livecpk replace n={n} path={name:?} {call}={path:?} len={len}"
+            "replace_cpk n={n} path={name:?} {call}={path:?} len={len}"
         ),
     };
 }

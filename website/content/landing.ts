@@ -45,7 +45,7 @@ export function demoData(benchmark: Benchmark, id: string, tab: string): DemoDat
 /** The six tasks of the docs home, each with the demo that shows it and what is clicked in it first. */
 const TASKS: { name: string; to: string; code: string; says: string; demo: [string, string]; steps?: [string, string?][] }[] = [
   { name: 'Make a mod with an agent', to: '/docs/agent', code: 'Read sea/AGENTS.md. Make a mod that', says: 'Your agent writes the files and reads sea.log. You look at the game and say if it works.', demo: ['agent', 'loop'], steps: [['save'], ['save']] },
-  { name: 'Replace a file', to: '/docs/scripting/replacing-a-file', code: 'sea/mods/my-mod/livecpk/', says: 'Put your file under the same path. The game loads yours, and its CPK stays as it is.', demo: ['files', 'one'], steps: [['cell', '0.1']] },
+  { name: 'Replace a file', to: '/docs/scripting/replacing-a-file', code: 'sea/mods/my-mod/replace_cpk/', says: 'Put your file under the same path. The game loads yours, and its CPK stays as it is.', demo: ['files', 'one'], steps: [['cell', '0.1']] },
   { name: 'React to a goal', to: '/docs/scripting/score-and-clock', code: 'ctx.on("score", fn)', says: 'Sea calls your script when a goal goes in.', demo: ['events', 'score'], steps: [['goal', 'home']] },
   { name: 'Change a match', to: '/docs/scripting/game-rules', code: 'ctx.game.rule({ home = 101 }, { weather = "snow" })', says: 'Name the match and what should be different. It counts from Kick Off.', demo: ['rules', 'rules'] },
   { name: 'Write a plugin', to: '/docs/plugins', code: 'mods = ["native:snow"]', says: 'A Rust DLL can do what scripts cannot. It has full access to your computer.', demo: ['plugins', 'intro'] },

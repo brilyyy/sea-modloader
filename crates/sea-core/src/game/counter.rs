@@ -1,7 +1,7 @@
 //! The game hides counters such as the goals and the clock in obfuscated blocks.
 #![forbid(unsafe_code)]
 
-/// An obfuscated counter block: u64 hash, u32 seed, u32 index, u32 copy[4]. None if the hash is wrong.
+/// An obfuscated counter block: u64 hash, u32 seed, u32 index, u32 `copy[4]`. None if the hash is wrong.
 pub fn decode(block: &[u8; 0x20]) -> Option<u32> {
     let word = |at: usize| u32::from_le_bytes(block[at..at + 4].try_into().unwrap());
     let hash = u64::from_le_bytes(block[..8].try_into().unwrap());

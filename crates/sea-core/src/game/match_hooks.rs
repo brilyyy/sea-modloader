@@ -91,7 +91,7 @@ pub fn install(
         (reset_match as Reset as usize, &RESET),
     ]) {
         // hook::install verifies the full signature at its RVA before patching.
-        // SAFETY: MATCH.md verified each site's MS x64 ABI and prologue.
+        // SAFETY: read from the game: each site's MS x64 ABI and prologue.
         unsafe { hook::install(base, sig, detour, original) }
             .map_err(|e| io::Error::other(format!("{}: {e}", sig.name)))?;
     }

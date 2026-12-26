@@ -694,6 +694,17 @@ fn top(host: &Host, path: &str) -> Option<PathBuf> {
         .map(|(_, file)| file)
 }
 
+/// As some editors on Windows save a file.
+#[test]
+fn byte_order_mark_and_crlf() {
+    let scripts = Scripts::new();
+    let text = "\u{feff}return {\r\n    init = function(ctx)\r\n        ctx.log('ready')\r\n    end,\r\n}\r\n";
+    scripts.write("bom", text);
+    let (_host, log) = scripts.start(&["bom"]);
+    let (_, line) = log.recv_timeout(Duration::from_secs(30)).unwrap();
+    assert_eq!(line, "[bom] ready");
+}
+
 #[test]
 fn first_mod_of_the_documents() {
     for text in [

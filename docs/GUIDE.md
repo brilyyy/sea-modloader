@@ -3,7 +3,7 @@
 Sea loads files, scripts and plugins into the game from plain folders. Your CPK archives stay as they are. When you change a mod's files,
 you see the change without restarting the game.
 
-> **0.18.1 is a preview.** Sea has only run on macOS through Wine, not yet on real Windows. We saw one crash after full time and don't know the cause.
+> **0.19.0 is a preview.** Sea has only run on macOS through Wine, not yet on real Windows. We saw one crash after full time and don't know the cause.
 > Leagues, cups and Master League are barely tested. Keep a copy of your saves.
 
 ## What it does
@@ -22,7 +22,7 @@ Sea also accepts a copy whose import was changed by SkillMod.
 
 1. Close the game. Download the zip from the [releases](https://github.com/brilyyy/sea-modloader/releases), and copy what is in it next to
    `FL_2027.exe`: the folder `sea` and `sea-patcher.exe`. If you update Sea, keep your own `sea/sea.toml`.
-2. In the game's folder, run `sea-patcher.exe status`. It must say `original`. If it says `sider-installed`, restore the original exe first.
+2. Open a terminal in the game's folder: in File Explorer, click the address bar, type `cmd` and press Enter. Run `sea-patcher.exe status`. It must say `original`. If it says `sider-installed`, restore the original exe first.
    Sea does not install over sider.
 3. Run `sea-patcher.exe install`. It keeps the original as `FL_2027.exe.pre-sea`.
 4. Start the game as usual. The file `sea/sea.log` shows whether Sea runs.
@@ -42,7 +42,7 @@ sea/
 ├── sea.log
 └── mods/
     └── my-mod/
-        ├── livecpk/      files under their game path, always on
+        ├── replace_cpk/  files under their game path, always on
         ├── content/      files a script picks
         ├── main.luau     the script
         ├── config.toml   its settings
@@ -53,7 +53,7 @@ To turn it on, edit `sea/sea.toml`, then restart the game:
 
 ```toml
 [sea]
-version = "0.18.1"
+version = "0.19.0"
 mods = ["my-mod"]
 ```
 
@@ -90,8 +90,8 @@ Its `config.toml` has all its settings.
 |---|---|---|
 | `[sea] version` | | the Sea version the file was written for. Another minor version logs a warning |
 | `[sea] mods` | `[]` | active mods. If two change the same thing, the first one wins. `"native:<id>"` also lets the mod's `plugin.dll` run |
-| `[sea.livecpk] enabled` | `true` | use the `livecpk` folders |
-| `[sea.livecpk] roots` | `[]` | more folders of loose files, relative to the game folder, after all mods |
+| `[sea.replace_cpk] enabled` | `true` | use the `replace_cpk` folders. Before Sea 0.19.0 they were called `livecpk`. That name still works, for the folder and for this table |
+| `[sea.replace_cpk] roots` | `[]` | more folders of loose files, relative to the game folder, after all mods |
 | `[sea.overlay] enabled`, `key` | `true`, `"F1"` | the panel and the key that opens it; with no mod text it shows Sea's logo and version |
 | `[sea.probe] cpk_prepare`, `match` | `false` | extra log lines for finding problems |
 | `[sea.probe] pretend` | off | `{ tournament = 4, stage = 53 }` reports every exhibition to mods as a match of that tournament and stage, for trying mods |

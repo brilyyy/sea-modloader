@@ -9,7 +9,7 @@ Read before you write:
 
 ## The loop
 
-1. Make `mods/<id>/main.luau`. For files, put them under their game path in `mods/<id>/livecpk/`, or in `mods/<id>/content/` when a script picks them.
+1. Make `mods/<id>/main.luau`. For files, put them under their game path in `mods/<id>/replace_cpk/`, or in `mods/<id>/content/` when a script picks them.
 2. Add `"<id>"` to `mods` in `sea.toml`. A new mod, a first `main.luau` and any change to `sea.toml` need a game restart: ask the user for it.
 3. After that, save. Sea reloads the script within about two seconds while the game runs.
 4. Read the end of `sea.log`. `[<id>] script reloaded` means it runs. `script reload failed:` or `script disabled:` gives the reason; the old version keeps running after a failed reload. Fix it and save again.

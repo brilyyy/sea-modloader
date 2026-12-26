@@ -1,6 +1,5 @@
-//! The text of the log-only probes. The state probe: the settings and kit keys of the match record
-//! (offsets: SETTINGS.md and KITS.md), written by `poll`. The uniform and demo probe: the calls
-//! `badge_probe` sees (BADGES.md).
+//! The text of the log-only probes. The state probe: the settings and kit keys of the match record,
+//! written by `poll`. The uniform and demo probe: the calls `badge_probe` sees.
 #![forbid(unsafe_code)]
 
 use super::record;
@@ -15,7 +14,7 @@ fn read(m: &[u8; RECORD], offset: usize, width: usize) -> u32 {
     u32::from_le_bytes(bytes)
 }
 
-/// A field and the values SETTINGS.md gives it.
+/// A field and its known values.
 #[derive(Clone, Copy)]
 struct Field {
     offset: usize,
@@ -70,7 +69,7 @@ fn fields(out: &mut String, m: &[u8; RECORD], start: usize, fields: &[Field]) {
     }
 }
 
-/// `!` marks a value outside the range in SETTINGS.md.
+/// `!` marks a value outside the known range.
 pub fn settings(m: &[u8; RECORD]) -> String {
     let mut out = String::from("M[");
     fields(&mut out, m, 0, &HEADER);
@@ -79,7 +78,7 @@ pub fn settings(m: &[u8; RECORD]) -> String {
     out + "]"
 }
 
-/// The four selected uniform keys. `!` marks an ordinal or role outside KITS.md.
+/// The four selected uniform keys. `!` marks an ordinal or role that is not known.
 pub fn kits(m: &[u8; RECORD]) -> String {
     let mut out = String::new();
     let names = ["home", "away", "home_gk", "away_gk"];

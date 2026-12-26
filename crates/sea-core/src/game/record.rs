@@ -1,5 +1,4 @@
-//! The game's match record M: where it is, and the offsets in it that Sea reads and writes
-//! (MATCH.md, SETTINGS.md, KITS.md).
+//! The game's match record M: where it is, and the offsets in it that Sea reads and writes.
 #![forbid(unsafe_code)]
 
 #[cfg(windows)]

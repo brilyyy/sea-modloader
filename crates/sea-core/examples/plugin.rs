@@ -152,7 +152,7 @@ mod app {
         fs::write(mods[1].1.join("config.toml"), "a = 1")?;
         fs::write(mods[2].1.join("plugin.dll"), "not a DLL")?;
         // For `served`: a file of another mod and one of the asking mod's own.
-        let roots = [0, 1].map(|at| mods[at].1.join("livecpk"));
+        let roots = [0, 1].map(|at| mods[at].1.join("replace_cpk"));
         for (root, file) in [(&roots[0], "a/theirs"), (&roots[1], "a/own")] {
             fs::create_dir_all(root.join("a"))?;
             fs::write(root.join(file), "x")?;

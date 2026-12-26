@@ -1,8 +1,8 @@
-// A request for a file sinks through rewrite rules, mounts, livecpk folders and the game's CPK.
+// A request for a file sinks through rewrite rules, mounts, replace_cpk folders and the game's CPK.
 import { plate, drawBall, INK, ease } from './engrave.js'
-export const LAYERS = ['rule', 'mount', 'livecpk'], MODS = ['my-mod', 'balls']
+export const LAYERS = ['rule', 'mount', 'replace_cpk'], MODS = ['my-mod', 'balls']
 const PATH = 'Asset/model/ball/ball.ftex', TOP = 48, ROW = 52, NONE = 0, FILE = 1, EMPTY = 2, CHECK = 2
-const TARGET = [(m) => `sea/mods/${m}/content/ball.ftex`, (m) => `sea/mods/${m}/content/set/${PATH}`, (m) => `sea/mods/${m}/livecpk/${PATH}`]
+const TARGET = [(m) => `sea/mods/${m}/content/ball.ftex`, (m) => `sea/mods/${m}/content/set/${PATH}`, (m) => `sea/mods/${m}/replace_cpk/${PATH}`]
 const start = {
   one: { cells: [[NONE, NONE, FILE], [NONE, NONE, NONE]], order: [0, 1] },
   two: { cells: [[NONE, NONE, FILE], [NONE, NONE, FILE]], order: [0, 1] },
@@ -40,12 +40,12 @@ export default {
   view(s) {
     const win = winner(s), mods = s.tab === 'two' ? s.order : [0], marks = [], y = (i) => TOP + i * ROW
     marks.push({ x: 0, y: 6, text: `The game asks for <code>${PATH}</code>`, wide: true })
-    const NAME = ['Rewrite rules', 'Mounted folders', '<code>livecpk</code> folders', "The game's CPK"], WORD = ['no file', 'file', 'empty file']
+    const NAME = ['Rewrite rules', 'Mounted folders', '<code>replace_cpk</code> folders', "The game's CPK"], WORD = ['no file', 'file', 'empty file']
     for (let i = 0; i < 4; i++) marks.push({ x: 0, y: y(i) + 2, h: 44, w: 32, text: NAME[i], kind: 'name', dim: win ? i > win.layer : false })
     const known = !s.wait, shown = s.asked !== false
     for (let i = 0; i < 3; i++) for (const [k, mod] of mods.entries()) {
       const v = s.tab === 'new' && i === 2 ? (s.disk ? FILE : NONE) : s.cells[mod][i], on = shown && win?.layer === i && win.mod === mod
-      const where = `${MODS[mod]}, ${['rewrite rule', 'mounted folder', 'livecpk folder'][i]}`
+      const where = `${MODS[mod]}, ${['rewrite rule', 'mounted folder', 'replace_cpk folder'][i]}`
       if (s.tab === 'new') { if (i === 2) marks.push({ x: 34, y: y(i) + 2, w: 40, h: 44, act: 'disk', text: s.disk ? 'Delete the file' : 'Add the file', on }); else marks.push({ x: 34, y: y(i) + 2, w: 40, h: 44, kind: 'fixed', text: 'no file' }) }
       else marks.push({ x: 34 + k * 21, y: y(i) + 2, w: mods.length === 2 ? 19 : 40, h: 44, act: 'cell', arg: `${mod}.${i}`, text: mods.length === 2 ? `<small>${MODS[mod]}</small>${WORD[v]}` : WORD[v], on, off: v === NONE, label: `${where}: ${WORD[v]}` })
     }
@@ -63,7 +63,7 @@ export default {
       buttons: s.tab === 'new' ? [{ act: 'ask', text: 'Ask again', main: true }] : s.tab === 'two' ? [{ act: 'swap', text: 'Swap the mods' }] : [],
       marks, result: result + more,
       note: s.tab === 'two' ? 'Rules beat folders, whatever the order of the mods.' : '',
-      code: s.tab === 'two' ? [toml] : s.tab === 'new' ? [{ file: 'sea/mods/my-mod', lang: 'text', code: `livecpk/\n    Asset/model/ball/\n        ${s.disk ? '‹disk|ball.ftex›' : '‹disk|›'}` }] : [script],
+      code: s.tab === 'two' ? [toml] : s.tab === 'new' ? [{ file: 'sea/mods/my-mod', lang: 'text', code: `replace_cpk/\n    Asset/model/ball/\n        ${s.disk ? '‹disk|ball.ftex›' : '‹disk|›'}` }] : [script],
     }
   },
   inks: () => [INK.foam, INK.teal, INK.buoy],

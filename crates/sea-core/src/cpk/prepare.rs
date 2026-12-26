@@ -57,8 +57,7 @@ pub fn install(
             host,
         })
         .map_err(|_| io::Error::other("already initialized"))?;
-    // SAFETY: the signatures verified the image. FINDINGS.md specifies this site's five MS x64
-    // arguments.
+    // SAFETY: the signatures verified the image. This site takes five MS x64 arguments.
     unsafe { hook::install(base, sig, detour as Prepare as usize, &ORIGINAL)? }
     if serves_files {
         let sig = CPK.iter().find(|s| s.name == "cpk_query").unwrap();
@@ -78,7 +77,7 @@ pub fn host() -> Option<&'static Host> {
     STATE.get()?.host.as_ref()
 }
 
-/// Notices added, removed and renamed loose files, under the LiveCPK roots and in mounted
+/// Notices added, removed and renamed loose files, under the `replace_cpk` roots and in mounted
 /// folders, for as long as the game runs: with either it never returns.
 pub fn refresh_roots() {
     let Some(state) = STATE.get() else {

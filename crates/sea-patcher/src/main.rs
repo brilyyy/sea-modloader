@@ -10,6 +10,7 @@ use std::{
     env, fs,
     io::{self, Write},
     path::Path,
+    process::ExitCode,
 };
 use tempfile::NamedTempFile;
 
@@ -19,7 +20,20 @@ const SIDER: &str = "sider-installed";
 /// The size of all known exes.
 const SIZE: u64 = 461_007_872;
 
-fn main() -> io::Result<()> {
+fn main() -> ExitCode {
+    match command_line() {
+        Ok(state) => {
+            println!("{state}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn command_line() -> io::Result<&'static str> {
     let mut args = env::args_os().skip(1);
     let command = args.next().unwrap_or_else(|| "status".into());
     let path = args.next().unwrap_or_else(|| "FL_2027.exe".into());
@@ -31,8 +45,8 @@ fn main() -> io::Result<()> {
     if args.next().is_some() {
         return Err(io::Error::other("too many arguments"));
     }
-    println!("{}", run(command, Path::new(&path))?);
-    Ok(())
+    let path = Path::new(&path);
+    run(command, path).map_err(|e| io::Error::new(e.kind(), format!("{}: {e}", path.display())))
 }
 
 /// Carries out `command` and returns the state the exe is in afterwards.
@@ -45,10 +59,15 @@ fn run(command: &str, path: &Path) -> io::Result<&'static str> {
         ("status", _) | ("install", SEA) | ("uninstall", ORIGINAL) => return Ok(before),
         ("install", ORIGINAL) => SEA,
         ("uninstall", SEA) => ORIGINAL,
+        (_, SIDER) => {
+            return Err(io::Error::other(
+                "sider is installed in it: restore the original first (e.g. FL_2027.exe.pre-sider)",
+            ));
+        }
         _ => {
-            return Err(io::Error::other(format!(
-                "{before}: restore the original first (e.g. FL_2027.exe.pre-sider)"
-            )));
+            return Err(io::Error::other(
+                "not the build Sea knows, or another tool changed it: nothing was done",
+            ));
         }
     };
     let dir = path

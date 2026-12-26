@@ -1,4 +1,4 @@
-//! LiveCPK: serves loose files in place of the ones in the game's archives. The rules that need
+//! Serves loose files in place of the ones in the game's archives. The rules that need
 //! no Windows are here; [`prepare`] hooks the game and [`live`] swaps the files.
 
 // Used by `live` only, tested everywhere.

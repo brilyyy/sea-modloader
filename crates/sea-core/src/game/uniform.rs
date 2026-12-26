@@ -1,4 +1,4 @@
-//! What `ctx.game.uniform` changes in the calls of `badge_ids` and `armband_name` (BADGES.md).
+//! What `ctx.game.uniform` changes in the calls of `badge_ids` and `armband_name`.
 #![forbid(unsafe_code)]
 
 use sea_script::Uniform;

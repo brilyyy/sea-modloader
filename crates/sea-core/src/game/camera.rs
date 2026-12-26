@@ -1,4 +1,4 @@
-//! What `ctx.game.camera` does to the camera record InplayCamera::update fills (CAMERA.md).
+//! What `ctx.game.camera` does to the camera record InplayCamera::update fills.
 #![forbid(unsafe_code)]
 
 /// Up to the field of view: target at 0, position at 0xc, field of view in radians at 0x30.

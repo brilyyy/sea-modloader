@@ -1,4 +1,4 @@
-//! Hooks on the functions that pick sleeve badges and the captain armband (BADGES.md): they apply
+//! Hooks on the functions that pick sleeve badges and the captain armband: they apply
 //! `ctx.game.uniform`, and with `[sea.probe] match` also log each call, as does a third, log-only hook
 //! on the cutscene function. Each calls the original once.
 //!
@@ -91,7 +91,7 @@ pub fn install(base: usize, log: &File, probe: bool) -> io::Result<()> {
     .take(if probe { 3 } else { 2 })
     {
         let installed = catch_unwind(|| {
-            // SAFETY: BADGES.md verified each site's MS x64 ABI and prologue.
+            // SAFETY: read from the game: each site's MS x64 ABI and prologue.
             unsafe { hook::install(base, sig, detour, original) }
         })
         .unwrap_or_else(|_| Err(io::Error::other("install panic")));

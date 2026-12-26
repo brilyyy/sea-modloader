@@ -1,4 +1,4 @@
-//! What `ctx.game.rule` writes into the match record M and its copy S = M+70 (SETTINGS.md).
+//! What `ctx.game.rule` writes into the match record M and its copy S = M+70.
 #![forbid(unsafe_code)]
 
 use super::record;

@@ -358,11 +358,13 @@ impl Vm {
         log: Logger,
     ) -> mlua::Result<Self> {
         let source = fs::read_to_string(path).map_err(mlua::Error::external)?;
+        // Some editors on Windows put a byte order mark at the start.
+        let source = source.trim_start_matches('\u{feff}');
         let folder = path.parent().unwrap().to_path_buf();
         let config = api::config(&folder)?;
         let mut vm = Self::new(data, host.link.clone(), log)?;
         let modules = Modules::new(folder.clone(), host.watch.clone(), vm.budget.clone());
-        let module = vm.run_main(path, &source, &modules)?;
+        let module = vm.run_main(path, source, &modules)?;
         if let Some(init) = module.get::<Option<Function>>("init")? {
             vm.run_init(init, folder, config, mixer, host)?;
         }

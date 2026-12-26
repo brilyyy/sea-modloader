@@ -178,7 +178,7 @@ impl Host {
     }
 
     /// The file the game would get for `path` at this moment if this mod were not there: its
-    /// rules, mounts and `livecpk/` do not count. `None`: the game's own file.
+    /// rules, mounts and `replace_cpk/` do not count. `None`: the game's own file.
     pub fn served(&self, path: &str) -> Option<PathBuf> {
         let mut file = Str::EMPTY;
         // SAFETY: the function and context of one record, a borrowed string, a valid output.

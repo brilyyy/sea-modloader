@@ -1,4 +1,4 @@
-//! `ctx.game.video`: what happens in `movie_decide` and the movie factory (MOVIEINTRO.md). Plain
+//! `ctx.game.video`: what happens in `movie_decide` and the movie factory. Plain
 //! logic over [`Game`], so that it is tested without the game; `video_hook` is the Windows side.
 //!
 //! `movie_decide` answers "offmovie" (show the video whose number is set) or "proceed". For a rule

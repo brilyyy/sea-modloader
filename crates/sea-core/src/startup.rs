@@ -85,7 +85,7 @@ fn init() -> io::Result<()> {
         return threads::start(overlay_key, &log);
     }
     let mode = if !roots.is_empty() {
-        "livecpk"
+        "replace_cpk"
     } else if host.is_some() {
         "script"
     } else {

@@ -2,15 +2,15 @@
 
 [sea]
 # The Sea version this file was written for. Sea warns in sea.log when it does not fit.
-version = "0.18.1"
+version = "0.19.0"
 # Active mods (folders in sea/mods). If two change the same thing, the first one wins.
 # Write "native:<id>" to also let the mod's plugin.dll run, with full access to your computer.
 mods = []
 
-[sea.livecpk]
-# Use the livecpk folders, those of mods included.
+[sea.replace_cpk]
+# Use the replace_cpk folders, those of mods included.
 enabled = true
-# More folders of loose files, relative to the game folder, after all mods. Example: ["sea/livecpk"]
+# More folders of loose files, relative to the game folder, after all mods. Example: ["sea/replace_cpk"]
 roots = []
 
 [sea.overlay]

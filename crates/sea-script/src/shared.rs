@@ -21,6 +21,9 @@ use std::{
     },
 };
 
+/// The folders of a mod with files that are always on, best first. The second is the name before 0.19.
+pub const REPLACE_FOLDERS: [&str; 2] = ["replace_cpk", "livecpk"];
+
 /// The rewrite rules of one script or plugin.
 #[derive(Clone, Default)]
 pub(crate) struct Files {
@@ -88,7 +91,7 @@ pub(crate) struct Shared {
     pub(crate) camera: AtomicU64,
     /// [`uniform::pack`] of all mods, read by the uniform hooks.
     pub(crate) uniform: AtomicU32,
-    /// The LiveCPK roots, which the DLL looks in itself; here for [`Shared::served`].
+    /// The `replace_cpk` roots, which the DLL looks in itself; here for [`Shared::served`].
     pub(crate) roots: OnceLock<Arc<Vfs>>,
     /// The overlay page on screen, 0 for none and `n + 1` for page `n`.
     pub(crate) open_page: OnceLock<fn() -> usize>,
@@ -119,13 +122,13 @@ impl Shared {
     }
 
     /// The file the game would get for `path` now if the mod in `slot`, in `folder`, were not
-    /// there: its rules, mounts and `livecpk/`. `None`: the game's own.
+    /// there: its rules, mounts and [`REPLACE_FOLDERS`]. `None`: the game's own.
     pub(crate) fn served(&self, path: &str, slot: usize, folder: &Path) -> Option<PathBuf> {
         sea_vfs::normalize(path).filter(|key| !key.ends_with(".cpk"))?;
         let scripts = self.published.load().overrides(path, Some(slot));
         let rooted = std::iter::once_with(|| {
             let roots = self.roots.get()?;
-            roots.resolve_without(path, &folder.join("livecpk"))
+            roots.resolve_without(path, &REPLACE_FOLDERS.map(|name| folder.join(name)))
         });
         let mut candidates = scripts.into_iter().map(|(_, file)| file);
         // As the game side does, pass over a file it cannot use.

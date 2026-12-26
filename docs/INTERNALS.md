@@ -3,17 +3,16 @@
 What is known about `FL_2027.exe`, for people who work on Sea or write native plugins. The exe is PE32+ x64, with image base 0x140000000.
 It is 461,007,872 bytes, and its original SHA-256 is `ef263e8533d7bf1470c7e67b33a3ccdb5b31114bdf57ea47c3cb75b6a09642d1`.
 
-A copy changed by SkillMod has the same code and differs only in one import name. Its SHA-256 is
+Sea also accepts a copy that differs only in the name of one import. Its SHA-256 is
 `8d4c47cdba44723b286a9297911e2583ac0b6d0e18d1701fc6085e03428de3b9`. Plugins get this hash as the name of the build, for both files.
 
-All addresses are RVAs of that build. The names are ours. "Static" means read from the code, not seen in the game.
+All addresses are RVAs of that build. The names are ours.
 
 ## Loading
 
 - Sea's stub is called at 015d021e. This happens before the window setup and outside the message loop. The stub sits in padding at 1b95f120.
   It loads `sea\sea.dll` once, from the folder of the exe. Then it goes on at 015d0227.
 - The CRI library does not call Windows through the import table. It uses a second array of pointers in `.rdata` instead (ReadFile at 0252f3e0).
-- The exe imports `xinput1_3.dll`. In a copy changed by SkillMod, it imports `SkillMod.dll` instead. That file then has to be there.
 
 ## CPK files
 
@@ -90,12 +89,6 @@ Each matches exactly once.
 - There are four u32 keys. `M+120` and `M+124` are the outfield kits of home and away. `M+128` and `M+12c` are the goalkeepers.
   Each key holds the team, the kit number (0 is the first), the role and the variant.
 - Colours and collar come from a 0x84-byte record. Where the team has a `_realUni.bin`, that file wins.
-
-## Players in a match
-
-- Each player's data has two buffers. Every step, the game copies the write buffer over the read buffer, for all 22 players.
-  A change to the read buffer is gone after one step. So nothing has to be put back, and saves are never touched.
-- The choice of a feint runs only for players under a controller. It does not run for the CPU's players.
 
 ## Balls
 

@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 
-//! LiveCPK's file lookup: the loose files under the mod roots. Nothing is scanned at start: a
+//! The file lookup of `replace_cpk`: the loose files under the mod roots. Nothing is scanned at start: a
 //! folder is looked at when the game first asks for a file in it, and remembered.
 //! [`Vfs::refresh`] notices changes in the folders already known.
 
@@ -11,7 +11,7 @@ pub use path::normalize;
 use std::{
     collections::HashMap,
     fs,
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::{Arc, OnceLock, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard},
     time::{Duration, SystemTime},
 };
@@ -59,20 +59,23 @@ impl Vfs {
     /// folders not asked about before.
     pub fn resolve(&self, game_path: &str) -> Option<PathBuf> {
         let (dir, name) = self.locate(game_path)?;
-        let files = dir.files.get_or_init(|| self.list(&dir, None));
+        let files = dir.files.get_or_init(|| self.list(&dir, &[]));
         files.get(name.as_str()).cloned()
     }
 
-    /// [`Vfs::resolve`] as if `without` were not one of the roots.
-    pub fn resolve_without(&self, game_path: &str, without: &Path) -> Option<PathBuf> {
+    /// [`Vfs::resolve`] as if the folders in `without` were not among the roots.
+    pub fn resolve_without(&self, game_path: &str, without: &[PathBuf]) -> Option<PathBuf> {
         let found = self.resolve(game_path)?;
-        let without = std::path::absolute(without).ok()?;
-        if !found.starts_with(&without) {
+        let without: Vec<_> = without
+            .iter()
+            .filter_map(|root| std::path::absolute(root).ok())
+            .collect();
+        if !without.iter().any(|root| found.starts_with(root)) {
             return Some(found);
         }
         // Not remembered: asked rarely, and never by a game thread.
         let (dir, name) = self.locate(game_path)?;
-        self.list(&dir, Some(&without)).remove(name.as_str())
+        self.list(&dir, &without).remove(name.as_str())
     }
 
     /// The folder of a game path, and the lowercased file name in it.
@@ -165,10 +168,10 @@ impl Vfs {
             .collect()
     }
 
-    fn list(&self, dir: &Dir, without: Option<&Path>) -> HashMap<Box<str>, PathBuf> {
+    fn list(&self, dir: &Dir, without: &[PathBuf]) -> HashMap<Box<str>, PathBuf> {
         let mut files = HashMap::new();
         for &(root, _) in &dir.roots {
-            if without == Some(self.roots[root].as_path()) {
+            if without.contains(&self.roots[root]) {
                 continue;
             }
             let entries = fs::read_dir(self.roots[root].join(&*dir.path));
@@ -206,6 +209,7 @@ fn parent(path: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::Path;
     use std::thread;
     use tempfile::tempdir;
 
@@ -224,9 +228,14 @@ mod tests {
         let second = put(&b, "x/both");
         put(&a, "x/only");
         let vfs = Vfs::new(vec![a.clone(), b.clone()]);
-        assert_eq!(vfs.resolve_without("x/both", &b), Some(first));
-        assert_eq!(vfs.resolve_without("x/both", &a), Some(second));
-        assert_eq!(vfs.resolve_without("x/only", &a), None);
+        let without = |path, roots: &[&PathBuf]| {
+            let roots: Vec<_> = roots.iter().map(|root| root.to_path_buf()).collect();
+            vfs.resolve_without(path, &roots)
+        };
+        assert_eq!(without("x/both", &[&b]), Some(first));
+        assert_eq!(without("x/both", &[&a]), Some(second));
+        assert_eq!(without("x/both", &[&a, &b]), None);
+        assert_eq!(without("x/only", &[&a]), None);
     }
 
     /// Makes every folder look long unchanged, so that `refresh` has to compare times.

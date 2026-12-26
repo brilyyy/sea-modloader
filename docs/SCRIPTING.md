@@ -7,7 +7,7 @@ Put your script in `sea/mods/example/main.luau`. Then turn the mod on in `sea/se
 mods = ["example"]
 ```
 
-Mods start and get events in list order. A mod can also have a `livecpk/` folder. Scripts run even when LiveCPK is disabled.
+Mods start and get events in list order. A mod can also have a `replace_cpk/` folder. Before Sea 0.19.0 its name was `livecpk/`, and that name still works. Scripts run even when `replace_cpk` is turned off.
 
 A script returns a table. The table can have an optional `init(ctx)` function.
 
@@ -69,7 +69,7 @@ Each mod has its own sandboxed Luau VM, the runtime that runs its script, with 3
 |---|---|
 | `init` | 5 seconds |
 | Each callback | 50 ms |
-| Waiting for files in a `ctx` call or `require` | not counted, up to 2 seconds for each call |
+| Waiting for files in a `ctx` call or `require` | not counted, up to 2 seconds in all for `init` and for each callback |
 
 The game's files wait for `init`, so keep it short.
 
@@ -97,7 +97,7 @@ The target must be an existing regular file. Use only normal relative parts in i
 
 #### Which rule wins
 
-A rule beats mounts and LiveCPK files. It also works when LiveCPK is disabled. If the file is unavailable or empty, Sea tries the [next candidate](#mounting-a-folder).
+A rule beats mounts and `replace_cpk` files. It also works when `replace_cpk` is turned off. If the file is unavailable or empty, Sea tries the [next candidate](#mounting-a-folder).
 
 #### Wildcards
 
@@ -197,7 +197,7 @@ A reloaded script gets the current state again, also when it subscribes for the 
 
 #### Known gaps
 
-Only exhibition matches and Free Training have been seen in game. Cup, league, Master League, online and random stadium are untested.
+Exhibition matches and Free Training have been seen in the game, and one Champions League match up to Kick Off. Leagues, Master League, online and random stadium are untested.
 
 ## Score and clock
 
@@ -236,7 +236,7 @@ return {
 
 ## Mounting a folder
 
-`ctx.mount("content/dir", true)` makes a folder of the mod act like an extra `livecpk/` root. Every file below it replaces the game path that matches its path inside the folder. Pass `false` to turn the mount off. This example picks a folder for the home team from a map file.
+`ctx.mount("content/dir", true)` makes a folder of the mod act like an extra `replace_cpk/` root. Every file below it replaces the game path that matches its path inside the folder. Pass `false` to turn the mount off. This example picks a folder for the home team from a map file.
 
 `sea/mods/example/maps/teams.txt`, one `team id, folder` per line:
 
@@ -267,7 +267,7 @@ return {
 
 #### Order
 
-For one game path, Sea checks rewrite rules of all mods, then mounts of all mods, then LiveCPK, then the game. Between mods, the first in `mods` wins. Inside one mod, the mount turned on last wins. Turning on a mount that is already on does not move it. A file that cannot be used (unavailable or empty) falls back to the next candidate.
+For one game path, Sea checks rewrite rules of all mods, then mounts of all mods, then the `replace_cpk` folders, then the game. Between mods, the first in `mods` wins. Inside one mod, the mount turned on last wins. Turning on a mount that is already on does not move it. A file that cannot be used (unavailable or empty) falls back to the next candidate.
 
 #### Paths
 
@@ -277,7 +277,7 @@ The folder is a path under `content/`, with the same rules as a rewrite target. 
 
 Sea does not scan a mounted folder. A folder inside it is read when the game first asks for a file in it, and Sea remembers it until the script reloads. A mount can hold any number of files.
 
-While a mount is on, Sea notices added, removed or renamed files within a few seconds, as with `livecpk`. Edits to existing files apply at once. Symbolic links are followed. CPK files are never served. As with rules, a change applies the next time the game loads a path.
+While a mount is on, Sea notices added, removed or renamed files within a few seconds, as with `replace_cpk`. Edits to existing files apply at once. Symbolic links are followed. CPK files are never served. As with rules, a change applies the next time the game loads a path.
 
 ## Files and settings
 
@@ -334,7 +334,7 @@ Making the data takes time, and that time counts. Writing it does not (see [How 
 
 ### Reading what is served
 
-`ctx.served(path)` (needs Sea 0.18.0) returns the file the game would get for `path` if this mod were not there, as a string. That file can come from the rules, mounts and LiveCPK folders of other mods, or from `[sea.livecpk] roots`. It is `nil` when the game would use its own file, which Sea cannot read. A file over 16 MiB is an error.
+`ctx.served(path)` (needs Sea 0.18.0) returns the file the game would get for `path` if this mod were not there, as a string. That file can come from the rules, mounts and `replace_cpk` folders of other mods, or from `[sea.replace_cpk] roots`. It is `nil` when the game would use its own file, which Sea cannot read. A file over 16 MiB is an error.
 
 ```luau
 return {
@@ -826,7 +826,7 @@ return {
 
 #### The video file
 
-`path` is a game path to a `.usm` file, such as one in `dt70_x64.cpk`. [`ctx.rewrite`](#replacing-a-file), mounts and LiveCPK work on it, as on any file. The path must be relative ASCII without `..`, and under 504 bytes. `nil` removes the rule for `when`.
+`path` is a game path to a `.usm` file, such as one in `dt70_x64.cpk`. [`ctx.rewrite`](#replacing-a-file), mounts and `replace_cpk` work on it, as on any file. The path must be relative ASCII without `..`, and under 504 bytes. `nil` removes the rule for `when`.
 
 #### Which rule wins
 

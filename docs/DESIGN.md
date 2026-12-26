@@ -23,11 +23,11 @@ missing or not unique, Sea installs nothing.
 ## Files
 
 - One mod is one folder. `mods` in `sea.toml` is both the list of active mods and their order.
-- For one path, Sea looks in this order: the rules of all mods, then the mounts of all mods, then the `livecpk` folders, then the game's CPK.
+- For one path, Sea looks in this order: the rules of all mods, then the mounts of all mods, then the `replace_cpk` folders, then the game's CPK.
   A file that cannot be used falls back to the next one.
 - Sea resolves a replacement once for each load. It stays the same for all reads in that load. So saving a file during a load is harmless.
   The game often asks for a file's size before it loads the file. What Sea opens to answer that question stays open for up to two seconds, for that load.
-- Sea does not scan the `livecpk` folders at start. A full scan of 300,000 files took 17 s. A folder is read when the game first asks
+- Sea does not scan the `replace_cpk` folders at start. A full scan of 300,000 files took 17 s. A folder is read when the game first asks
   for a file in it. That read happens on the game's loading thread, and Sea remembers the result. A folder is looked for only in the roots
   that hold its parent. Only a folder with a wanted file is listed.
 - Sea checks the known folders again about every two seconds. So an added, removed or renamed file is seen after a few seconds.

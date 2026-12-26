@@ -67,7 +67,7 @@ pub fn install(base: usize, log: &File) -> io::Result<()> {
         (&MOVIE_FACTORY, factory as Four as usize, &FACTORY),
         (&MOVIE_DECIDE, decide as Four as usize, &DECIDE),
     ] {
-        // SAFETY: MOVIEINTRO.md verified each site's MS x64 ABI and prologue.
+        // SAFETY: read from the game: each site's MS x64 ABI and prologue.
         unsafe { hook::install(base, sig, detour, original) }
             .map_err(|e| io::Error::other(format!("{}: {e}", sig.name)))?;
     }

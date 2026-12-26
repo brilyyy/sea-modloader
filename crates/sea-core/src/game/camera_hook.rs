@@ -27,7 +27,7 @@ static REFUSED: AtomicBool = AtomicBool::new(false);
 pub fn install(base: usize, log: &File) -> io::Result<()> {
     LOG.set(log.try_clone()?)
         .map_err(|_| io::Error::other("camera hook already initialized"))?;
-    // SAFETY: CAMERA.md verified the MS x64 ABI (plugin, output camera) and the prologue.
+    // SAFETY: read from the game: the MS x64 ABI (plugin, output camera) and the prologue.
     unsafe { hook::install(base, &CAMERA, update as Update as usize, &ORIGINAL) }
 }
 

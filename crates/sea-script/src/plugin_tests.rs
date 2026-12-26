@@ -381,8 +381,13 @@ fn plugins_hear_of_every_change_once() {
 #[test]
 fn served_leaves_out_the_asking_mod_and_keeps_the_order() {
     let mods = Mods::new(&["a", "b"]);
+    // Mod a has both names, b only the old one.
+    let folder = |id: &str, file: &str| match (id, file) {
+        ("a", "dir/both") => "replace_cpk",
+        _ => "livecpk",
+    };
     let root = |id: &str, file: &str| {
-        let path = mods.0.path().join(id).join("livecpk").join(file);
+        let path = mods.0.path().join(id).join(folder(id, file)).join(file);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(&path, id).unwrap();
         path
@@ -391,7 +396,8 @@ fn served_leaves_out_the_asking_mod_and_keeps_the_order() {
     let both = root("b", "dir/both");
     root("a", "dir/own");
     let (host, _log) = mods.host(&["a", "b"], &["a"]);
-    let roots = ["a", "b"].map(|id| mods.0.path().join(id).join("livecpk"));
+    let roots = [("a", "replace_cpk"), ("a", "livecpk"), ("b", "livecpk")]
+        .map(|(id, name)| mods.0.path().join(id).join(name));
     host.set_roots(Arc::new(sea_vfs::Vfs::new(roots.into())));
     let (tx, rx) = mpsc::channel();
     let empty = mods.file("b", "empty");

@@ -2,6 +2,21 @@
 
 What changed in each version of Sea, newest first. All of these are previews.
 
+## 0.19.0 (2026-12-27)
+
+The folder for your files has a clearer name.
+
+### Changed
+
+- The folder `livecpk` of a mod is now called [`replace_cpk`](docs/GUIDE.md#your-first-mod), and `[sea.livecpk]` in `sea.toml` is now
+  [`[sea.replace_cpk]`](docs/GUIDE.md#seatoml). The old names still work. If a mod has both folders, the file in `replace_cpk` wins.
+- In `sea.log`, the lines about replaced files start with `replace_cpk`.
+- `sea-patcher.exe` says in plain words why it did nothing.
+
+### Fixed
+
+- A `main.luau` saved as "UTF-8 with BOM", as Notepad can do, now runs. Before, it stopped with a syntax error.
+
 ## 0.18.1 (2026-12-26)
 
 Sea runs on the original exe.

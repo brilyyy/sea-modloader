@@ -2,6 +2,7 @@
 //! is not as the user meant it.
 
 use crate::config::{self, Config};
+use sea_script::REPLACE_FOLDERS;
 use std::{
     fs,
     io::{self, Write},
@@ -10,7 +11,7 @@ use std::{
 
 #[derive(Default)]
 pub struct Mods {
-    /// LiveCPK roots in priority order: listed mods, then `[sea.livecpk] roots`.
+    /// Folders of loose files in priority order: listed mods, then `[sea.replace_cpk] roots`.
     pub roots: Vec<PathBuf>,
     /// Id and folder of each active mod, for scripts.
     pub active: Vec<(String, PathBuf)>,
@@ -23,7 +24,7 @@ pub fn find(src: &str, dir: &Path, game: &Path, log: &mut impl Write) -> io::Res
     let config = match config::config(src, game) {
         Ok(config) => config,
         Err(e) => {
-            writeln!(log, "livecpk disabled: sea.toml: {e}")?;
+            writeln!(log, "replace_cpk disabled: sea.toml: {e}")?;
             Default::default()
         }
     };
@@ -39,7 +40,7 @@ pub fn find(src: &str, dir: &Path, game: &Path, log: &mut impl Write) -> io::Res
         if root.is_dir() {
             mods.roots.push(root);
         } else {
-            writeln!(log, "livecpk missing root {root:?}")?;
+            writeln!(log, "replace_cpk missing root {root:?}")?;
         }
     }
     Ok(mods)
@@ -59,7 +60,7 @@ fn add(
     let off = if config.enabled {
         ""
     } else {
-        " (livecpk disabled)"
+        " (replace_cpk disabled)"
     };
     writeln!(log, "mod {id:?} active{off}")?;
     let listed = config.native.contains(id);
@@ -75,11 +76,12 @@ fn add(
         (false, true) => writeln!(log, "mod {id:?}: marked native:, but no plugin.dll")?,
         (false, false) => {}
     }
-    let root = folder.join("livecpk");
-    mods.active.push((id.clone(), folder));
-    if config.enabled && root.is_dir() {
-        mods.roots.push(root);
+    if config.enabled {
+        let roots = REPLACE_FOLDERS.map(|name| folder.join(name));
+        mods.roots
+            .extend(roots.into_iter().filter(|root| root.is_dir()));
     }
+    mods.active.push((id.clone(), folder));
     Ok(())
 }
 
@@ -99,4 +101,27 @@ fn log_unlisted(config: &Config, dir: &Path, log: &mut impl Write) -> io::Result
         writeln!(log, "mod {name:?} inactive: not listed in sea.toml")?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn both_folder_names_count_and_the_new_one_wins() {
+        let game = tempfile::tempdir().unwrap();
+        let sea = game.path().join("sea");
+        for folder in ["a/livecpk", "a/replace_cpk", "b/livecpk", "c"] {
+            fs::create_dir_all(sea.join("mods").join(folder)).unwrap();
+        }
+        let find = |src: &str| {
+            let mods = find(src, &sea, game.path(), &mut Vec::new()).unwrap();
+            let of = |root: &PathBuf| root.strip_prefix(sea.join("mods")).unwrap().to_owned();
+            mods.roots.iter().map(of).collect::<Vec<_>>()
+        };
+        let all = ["b/livecpk", "a/replace_cpk", "a/livecpk"].map(PathBuf::from);
+        assert_eq!(find("sea.mods = ['b', 'a', 'c']"), all);
+        let off = "sea.mods = ['a']\nsea.replace_cpk.enabled = false";
+        assert!(find(off).is_empty());
+    }
 }

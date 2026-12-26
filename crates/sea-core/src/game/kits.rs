@@ -1,5 +1,5 @@
-//! The kit keys of `ctx.game.rule`: what is kept from the commit and which key may be written
-//! (KITS-CHANGE.md). Plain data.
+//! The kit keys of `ctx.game.rule`: what is kept from the commit and which key may be written.
+//! Plain data.
 #![forbid(unsafe_code)]
 
 use super::record::NO_TEAM;

@@ -203,7 +203,7 @@ impl Host {
         self.shared.published.load().overrides(path, None)
     }
 
-    /// The LiveCPK roots the game side looks in after [`Host::overrides`]. The first call counts.
+    /// The `replace_cpk` roots the game side looks in after [`Host::overrides`]. The first call counts.
     pub fn set_roots(&self, roots: Arc<Vfs>) {
         let _ = self.shared.roots.set(roots);
     }

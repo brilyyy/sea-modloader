@@ -1,7 +1,7 @@
 //! The rules for a logical game path: which paths are accepted and the one form used to look them
 //! up. Everything that names a game file goes through [`normalize`].
 
-/// Build the case-insensitive logical path key used for LiveCPK lookup.
+/// Build the case-insensitive logical path key used for the lookup.
 pub fn normalize(path: &str) -> Option<String> {
     if path.contains(['\0', ':']) {
         return None;
