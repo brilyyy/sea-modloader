@@ -19,7 +19,7 @@ The site expects to be served from the root of its address.
 
 ## Where the texts come from
 
-- Documentation and benchmark pages are built from the Markdown of the repository: `README.md`, `CONTRIBUTING.md`, `BENCHMARK.md`,
+- Documentation and benchmark pages are built from the Markdown of the repository: `CONTRIBUTING.md`, `BENCHMARK.md`, `CHANGELOG.md`,
   `docs/*.md` and the public plugin's `README.md`. Which part is which page: `content/map.ts`. A link or anchor that leads nowhere,
   a heading on no page or a limit whose numbers are gone fails the build. So does a name from `private/names.txt` in the output.
 - The version comes from `Cargo.toml`, the chart numbers from the tables of `BENCHMARK.md`.

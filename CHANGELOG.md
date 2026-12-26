@@ -96,7 +96,7 @@ One list for all mods.
 
 ### Changed
 
-- [`sea.toml`](README.md#seatoml) has everything under `[sea]`.
+- [`sea.toml`](docs/GUIDE.md#seatoml) has everything under `[sea]`.
 - Mods and plugins share the list `mods`. Write `native:` before a name to let its plugin run.
 
 ### New

@@ -62,8 +62,8 @@ Each one is its own crate and a member of the workspace.
 
 ## Build and enable
 
-Your plugin can have [any license](../README.md#credits-and-license). When you give it out, add the MIT license text of `sea-sdk`.
-Please also [say that it was made with the Sea SDK](../README.md#say-that-it-was-made-with-sea).
+Your plugin can have [any license](GUIDE.md#credits-and-license). When you give it out, add the MIT license text of `sea-sdk`.
+Please also [say that it was made with the Sea SDK](GUIDE.md#say-that-it-was-made-with-sea).
 
 ```sh
 rustup target add x86_64-pc-windows-gnu

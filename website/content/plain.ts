@@ -12,7 +12,7 @@ export function plainMarkdown(source: string, resolve: (href: string) => string 
     return `[${text}](${markdownPath(page)}${hash ? `#${hash}` : ''})`
   }
   return source
-    .replace(/^(\s*<[\s\S]*?\n\n)+/, '') // the centred HTML header of README.md
+    .replace(/^(\s*<[\s\S]*?\n\n)+/, '') // a centred HTML header
     .split(/(^```[\s\S]*?^```)/m) // code stays as it is
     .map((part, i) => (i % 2 ? part : part.replace(/\[((?:[^[\]]|\[[^\]]*\])*)\]\(([^)\s]+)\)/g, link)))
     .join('')

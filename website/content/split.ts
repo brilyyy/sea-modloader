@@ -59,8 +59,7 @@ export function loadDocs(repo: string) {
   const whole = new Map<string, string[]>()
   for (const file of files) {
     const source = read(file)
-    const title = file === 'README.md' ? 'Sea' : undefined
-    const html = renderMarkdown(source, resolver(file), title).html.split(/(?=<h2 id=)/)
+    const html = renderMarkdown(source, resolver(file)).html.split(/(?=<h2 id=)/)
     const markdown = cut(source)
     if (html.length !== markdown.length) throw new Error(`${file}: cannot match its Markdown with its HTML`)
     whole.set(file, html.map((h, i) => {

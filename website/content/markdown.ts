@@ -124,7 +124,7 @@ export function renderMarkdown(source: string, resolve: ResolveLink, title?: str
   })
 
   const tokens = marked.lexer(source)
-  // README.md starts with a centred HTML header; the page has its own title instead
+  // a centred HTML header stays out; the page has its own title
   while (tokens[0] && (tokens[0].type === 'html' || tokens[0].type === 'space')) tokens.shift()
   if (title) tokens.unshift(...marked.lexer(`# ${title}\n\n`))
 

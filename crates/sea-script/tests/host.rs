@@ -695,9 +695,18 @@ fn top(host: &Host, path: &str) -> Option<PathBuf> {
 }
 
 #[test]
-fn readme_example() {
+fn first_mod_of_the_documents() {
+    for text in [
+        include_str!("../../../README.md"),
+        include_str!("../../../docs/GUIDE.md"),
+    ] {
+        first_mod(text);
+    }
+}
+
+fn first_mod(text: &str) {
     let scripts = Scripts::new();
-    let example = include_str!("../../../README.md")
+    let example = text
         .split("```luau\n")
         .nth(1)
         .unwrap()

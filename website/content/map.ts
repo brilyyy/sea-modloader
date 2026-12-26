@@ -3,20 +3,20 @@
 export type Page = { path: string; name: string; parts: string[]; about: string; title?: string; demo?: [id: string, tab: string] }
 export type Group = { name: string; pages: Page[] }
 
-const S = 'docs/SCRIPTING.md', P = 'docs/PLUGINS.md', R = 'README.md', C = 'CONTRIBUTING.md'
+const S = 'docs/SCRIPTING.md', P = 'docs/PLUGINS.md', G = 'docs/GUIDE.md', C = 'CONTRIBUTING.md'
 const s = '/docs/scripting', p = '/docs/plugins'
 
 /** Where a document was one page before; its #anchors are sent on from there. */
-export const OLD: Record<string, string> = { [R]: '/docs', [S]: s, [P]: p, [C]: '/docs/contributing' }
+export const OLD: Record<string, string> = { [G]: '/docs', [S]: s, [P]: p, [C]: '/docs/contributing' }
 
 /** Groups lie deeper the later they come: the first at the surface, the last on the floor. */
 export const GROUPS: Group[] = [
   { name: 'Start', pages: [
-    { path: '/docs/install', name: 'Install', title: 'Install Sea', parts: [`${R}#`, `${R}#install`, `${R}#what-it-does`, `${R}#build`], about: 'What you need, what goes where, and how to remove it.' },
-    { path: '/docs/first-mod', name: 'Your first mod', parts: [`${R}#your-first-mod`], about: 'A folder, one line in sea.toml, and a script that shows the score.' },
+    { path: '/docs/install', name: 'Install', title: 'Install Sea', parts: [`${G}#`, `${G}#install`, `${G}#what-it-does`, `${G}#build`], about: 'What you need, what goes where, and how to remove it.' },
+    { path: '/docs/first-mod', name: 'Your first mod', parts: [`${G}#your-first-mod`], about: 'A folder, one line in sea.toml, and a script that shows the score.' },
     { path: '/docs/agent', name: 'With an agent', title: 'Make a mod with an agent', parts: ['starter/sea/AGENTS.md'], about: 'The guide your coding agent reads: what to write, how to check it, and what it must leave to you.', demo: ['agent', 'loop'] },
-    { path: '/docs/sea-toml', name: 'sea.toml', parts: [`${R}#seatoml`], about: 'Which mods are on, and every other setting of Sea.' },
-    { path: '/docs/trouble', name: "Something doesn't work", title: "Something doesn't work", parts: [`${R}#if-something-goes-wrong`, `${C}#reporting-a-crash`], about: 'Where to look, and how to play without mods.' },
+    { path: '/docs/sea-toml', name: 'sea.toml', parts: [`${G}#seatoml`], about: 'Which mods are on, and every other setting of Sea.' },
+    { path: '/docs/trouble', name: "Something doesn't work", title: "Something doesn't work", parts: [`${G}#if-something-goes-wrong`, `${C}#reporting-a-crash`], about: 'Where to look, and how to play without mods.' },
   ] },
   { name: 'Scripts', pages: [
     { path: s, name: 'How scripts run', title: 'Luau scripting', parts: [`${S}#`, `${S}#how-scripts-run`], about: 'Where a script lives, what it may do, and when Sea stops it.', demo: ['limits', 'callback'] },
@@ -60,12 +60,12 @@ export const GROUPS: Group[] = [
     { path: '/docs/design', name: 'Design', parts: ['docs/DESIGN.md'], about: 'Why Sea is as it is.' },
     { path: '/docs/contributing', name: 'Contributing', parts: [`${C}#`, `${C}#rules`, `${C}#license-of-what-you-send`, `${C}#layout`, `${C}#checks`, `${C}#release-files`], title: 'Contributing', about: 'Rules, layout and checks for work on Sea itself.' },
     { path: '/docs/internals', name: 'Game internals', parts: ['docs/INTERNALS.md'], about: 'What is known about the exe.' },
-    { path: '/docs/credits', name: 'Credits and license', parts: [`${R}#credits-and-license`], about: 'Whose ideas and libraries Sea builds on.' },
+    { path: '/docs/credits', name: 'Credits and license', parts: [`${G}#credits-and-license`], about: 'Whose ideas and libraries Sea builds on.' },
   ] },
 ]
 
 /** Parts that became something else than a page of text. */
-export const REPLACED: Record<string, string> = { [`${R}#ready-to-use`]: `${p}/skip-intro`, [`${R}#documentation`]: '/docs', [`${S}#at-a-glance`]: '/docs/functions' }
+export const REPLACED: Record<string, string> = { [`${G}#ready-to-use`]: `${p}/skip-intro`, [`${S}#at-a-glance`]: '/docs/functions' }
 
 /** What a function does, where the table "At a glance" says it for several at once. */
 export const DOES: Record<string, string> = {
