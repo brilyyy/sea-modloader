@@ -580,7 +580,7 @@ mod app {
             let mods = !NO_PAGES.load(Ordering::Relaxed);
             mods.then(|| pages.get(index).cloned()).flatten()
         };
-        present::install(log, source, sprites)?;
+        present::install(log, source, sprites, present::Options::default())?;
         say("ok hook installed");
 
         main.frame(false)?;

@@ -430,6 +430,15 @@ fn what_1_1_added() {
     host.image("content/a.png", Some(at)).unwrap();
     host.image("content/a.png", None).unwrap();
     assert_eq!(logged(), ["Some((20, 3, 0.5, 0.0, 0.25))", "None"]);
+    host.image(
+        "content/a.png",
+        Some(crate::Image {
+            enable: false,
+            ..at
+        }),
+    )
+    .unwrap();
+    assert_eq!(logged(), ["Some((20, 7, 0.5, 0.0, 0.25))"]);
 
     let (_, out) = load(&record());
     // SAFETY: just returned.

@@ -206,6 +206,7 @@ unsafe extern "C" fn image(
                     y: options.y,
                     width: (options.flags & abi::IMAGE_WIDTH != 0).then_some(options.width),
                     page: options.flags & abi::IMAGE_PAGE != 0,
+                    enable: options.flags & abi::IMAGE_DISABLE == 0,
                 })
             };
             c.native.image(path.get(), at)

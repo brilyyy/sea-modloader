@@ -50,13 +50,27 @@ pub struct Sprite {
 }
 
 /// Where and when an image shows: the options of `ctx.overlay.image`.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Placement {
     pub x: f32,
     pub y: f32,
     pub width: Option<f32>,
     /// Only while the mod's page is open.
     pub page: bool,
+    /// `false` hides the image without removing or reloading it.
+    pub enable: bool,
+}
+
+impl Default for Placement {
+    fn default() -> Self {
+        Self {
+            x: 0.0,
+            y: 0.0,
+            width: None,
+            page: false,
+            enable: true,
+        }
+    }
 }
 
 /// A PNG of any colour type as [`Bitmap`].
@@ -180,23 +194,32 @@ impl Images {
             width: image.at.width,
             page: image.at.page.then(|| id.clone()),
         };
-        self.set.iter().map(sprite).collect()
+        self.set
+            .iter()
+            .filter(|image| image.at.enable)
+            .map(sprite)
+            .collect()
     }
 }
 
 /// The options table of `ctx.overlay.image`.
 fn placement(table: Table) -> mlua::Result<Placement> {
-    let page = match table.get::<Value>("page")? {
-        Value::Nil => false,
-        Value::Boolean(page) => page,
-        _ => return Err(mlua::Error::runtime("page must be true or false")),
+    let flag = |name: &str, default: bool| match table.get::<Value>(name)? {
+        Value::Nil => Ok(default),
+        Value::Boolean(value) => Ok(value),
+        _ => Err(mlua::Error::runtime(format!(
+            "{name} must be true or false"
+        ))),
     };
-    let [x, y, width] = options(Some(table), ["x", "y", "width"], Some("page"))?;
+    let page = flag("page", false)?;
+    let enable = flag("enable", true)?;
+    let [x, y, width] = options(Some(table), ["x", "y", "width"], &["page", "enable"])?;
     Ok(Placement {
         x: x.unwrap_or(0.0),
         y: y.unwrap_or(0.0),
         width,
         page,
+        enable,
     })
 }
 
@@ -205,12 +228,12 @@ fn placement(table: Table) -> mlua::Result<Placement> {
 fn options<const N: usize>(
     table: Option<Table>,
     names: [&str; N],
-    other: Option<&str>,
+    others: &[&str],
 ) -> mlua::Result<[Option<f32>; N]> {
     let mut values = [None; N];
     for pair in table.iter().flat_map(|t| t.pairs::<String, Value>()) {
         let (key, _) = pair?;
-        if Some(&*key) == other {
+        if others.contains(&&*key) {
             continue;
         }
         let value: f64 = table.as_ref().unwrap().get(&*key)?;
@@ -374,7 +397,7 @@ impl Vm {
             "sound",
             self.lua
                 .create_function(move |lua, (path, table): (String, Option<Table>)| {
-                    let [volume] = options(table, ["volume"], None)?;
+                    let [volume] = options(table, ["volume"], &[])?;
                     let volume = volume.unwrap_or(1.0);
                     let voice =
                         budget.file(|| play_sound(&folder, &mixer, &path, volume, &*log))?;

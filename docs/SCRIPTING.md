@@ -465,9 +465,11 @@ Settings in `sea/sea.toml`, with their defaults (a restart applies them):
 [sea.overlay]
 enabled = true
 key = "F1"
+opacity = 1.0       # 0 to 1, for the panel and its images
+image.enable = true # false draws no images; the text panel stays
 ```
 
-A bad value turns the overlay off, and Sea logs it. On a multisampled or unsupported back buffer, the overlay is not drawn, and Sea logs the reason. A floating-point HDR back buffer is one example of an unsupported one.
+A bad `enabled` or `key` turns the overlay off, and Sea logs it. A bad `opacity` or `image.enable` keeps its default and is logged. On a multisampled or unsupported back buffer, the overlay is not drawn, and Sea logs the reason. A floating-point HDR back buffer is one example of an unsupported one.
 
 ### `ctx.overlay.is_open()`
 
@@ -600,6 +602,7 @@ Shows a PNG of the mod, with its transparency. `path` is under `content/`, with 
 - `x` and `y`: 0 to 1 of the screen, for the image's top left corner. The default is 0.
 - `width`: above 0, up to 1 of the screen width, keeping the aspect ratio. The default is one image pixel per screen pixel.
 - `page = true` (needs Sea 0.17.0): draws the image only while this mod's overlay page is open.
+- `enable = false` (needs Sea 0.20.0): keeps the image loaded and placed but hides it. The default is `true`.
 
 With `page`, the mod also needs text, so that it has a page. The text panel covers the top left, so place the image beside it. `{}` takes all defaults, and `nil` removes the image.
 
@@ -613,7 +616,7 @@ Without `page`, an image is visible as long as it is set, even with the overlay 
 
 #### Overlay needs
 
-The overlay draws images. So `[sea.overlay] enabled = false` turns images off too, and so does a back buffer the overlay cannot draw on. If this graphics device cannot draw images, Sea logs one line, and the text panel keeps working.
+The overlay draws images. So `[sea.overlay] enabled = false` or `[sea.overlay] image.enable = false` turns images off too, and so does a back buffer the overlay cannot draw on. If this graphics device cannot draw images, Sea logs one line, and the text panel keeps working. `[sea.overlay] opacity` also applies to images.
 
 #### Limits
 

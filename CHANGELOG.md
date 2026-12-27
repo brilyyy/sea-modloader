@@ -2,6 +2,16 @@
 
 What changed in each version of Sea, newest first. All of these are previews.
 
+## 0.20.0 (2026-12-27)
+
+Overlay appearance can be tuned, and images can be hidden without removing them.
+
+### New
+
+- `[sea.overlay] opacity` sets the opacity of the overlay panel and its images, from 0 to 1. Default 1.
+- `[sea.overlay] image.enable = false` turns image drawing off while the text panel stays on. Default true.
+- `ctx.overlay.image(path, { enable = false })` keeps an image loaded and placed but hidden. Plugins get the same `Image::enable` field (plugin ABI 1.3).
+
 ## 0.19.0 (2026-12-27)
 
 The folder for your files has a clearer name.

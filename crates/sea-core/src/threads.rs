@@ -11,14 +11,14 @@ use std::{
 };
 
 /// Without scripts, only for the overlay.
-pub fn start(overlay_key: Option<u8>, log: &File) -> io::Result<()> {
+pub fn start(overlay_key: Option<u8>, opacity: f32, images: bool, log: &File) -> io::Result<()> {
     if overlay_key.is_none() && prepare::host().is_none() {
         return Ok(());
     }
     start_keys(overlay_key, log)?;
     start_sounds(log)?;
     if overlay_key.is_some() {
-        start_overlay(log)?;
+        start_overlay(log, opacity, images)?;
     }
     Ok(())
 }
@@ -53,7 +53,7 @@ fn start_sounds(log: &File) -> io::Result<()> {
 }
 
 /// Hooking `Present` creates a device, so not on the start thread.
-fn start_overlay(log: &File) -> io::Result<()> {
+fn start_overlay(log: &File, opacity: f32, images: bool) -> io::Result<()> {
     let mut log = log.try_clone()?;
     thread::Builder::new()
         .name("sea-overlay".into())
@@ -67,7 +67,15 @@ fn start_overlay(log: &File) -> io::Result<()> {
                     any: host.map(Host::has_images).unwrap_or_default(),
                     list: Box::new(move || host.map(Host::images).unwrap_or_default()),
                 };
-                present::install(file, move |index| host?.page(index), sprites)
+                present::install(
+                    file,
+                    move |index| host?.page(index),
+                    sprites,
+                    present::Options {
+                        opacity,
+                        image_enable: images,
+                    },
+                )
             });
             // A failure is already logged.
             if installed.is_ok() {

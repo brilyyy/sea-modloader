@@ -43,6 +43,8 @@ struct Settings {
     /// `[sea.probe] pretend`: tournament and stage.
     pretend: Option<(u16, u32)>,
     overlay_key: Option<u8>,
+    overlay_opacity: f32,
+    overlay_images: bool,
 }
 
 fn init() -> io::Result<()> {
@@ -71,6 +73,8 @@ fn init() -> io::Result<()> {
         match_probe,
         pretend,
         overlay_key,
+        overlay_opacity,
+        overlay_images,
     } = settings(&src, &mut log);
     let Mods {
         roots,
@@ -82,7 +86,7 @@ fn init() -> io::Result<()> {
         writeln!(log, "cpk_prepare probe disabled")?;
     }
     if !probe && !match_probe && roots.is_empty() && host.is_none() {
-        return threads::start(overlay_key, &log);
+        return threads::start(overlay_key, overlay_opacity, overlay_images, &log);
     }
     let mode = if !roots.is_empty() {
         "replace_cpk"
@@ -105,7 +109,7 @@ fn init() -> io::Result<()> {
     }
     writeln!(log, "cpk_prepare {mode} installed")?;
     install_game_hooks(base, &mut log, match_probe, pretend, scripted)?;
-    threads::start(overlay_key, &log)?;
+    threads::start(overlay_key, overlay_opacity, overlay_images, &log)?;
     // Last: after the signatures are verified and Sea's own hooks are in.
     if let Some(file) = plugin_log
         && let Some(host) = prepare::host()
@@ -207,11 +211,21 @@ fn settings(src: &str, log: &mut impl Write) -> Settings {
         let _ = writeln!(log, "overlay disabled: sea.toml: {e}");
         None
     });
+    let overlay_opacity = config::overlay_opacity(src).unwrap_or_else(|e| {
+        let _ = writeln!(log, "overlay opacity: sea.toml: {e}; using 1");
+        1.0
+    });
+    let overlay_images = config::overlay_image_enabled(src).unwrap_or_else(|e| {
+        let _ = writeln!(log, "overlay images: sea.toml: {e}; using on");
+        true
+    });
     Settings {
         probe,
         match_probe,
         pretend,
         overlay_key,
+        overlay_opacity,
+        overlay_images,
     }
 }
 

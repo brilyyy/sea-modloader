@@ -118,7 +118,7 @@ Hooks and memory writes are not dropped.
 | `overlay(Some(text))` | `ctx.overlay.text` |
 | `bind("F6", on)` | `ctx.key` |
 | `page_open()` | `ctx.overlay.is_open` |
-| `image("content/a.png", Some(Image { .. }))` | `ctx.overlay.image`, `None` removes |
+| `image("content/a.png", Some(Image { .. }))` | `ctx.overlay.image`, `None` removes; `Image::enable = false` hides without removing |
 | `timer(Some(period))` | one repeating timer per plugin, 0.1 s to a day |
 | `emit(name, json, keep)` | `ctx.emit` |
 | `listen("mod:name", on)` | `ctx.on`, at any time; [`Event::Message`](#messages-and-calls) |
@@ -160,6 +160,8 @@ A plugin built with ABI 1.1 is refused by an older Sea.
 
 `Score`, the `leg` and kits of `MatchInfo`, `sound`, `stop_sound`, the store and the `ctx.game` calls came with ABI 1.2 (Sea 0.18.0).
 The messages below came with it too.
+
+`Image::enable` came with ABI 1.3 (Sea 0.20.0): a hidden image keeps its place and texture in the mod's list and is not drawn. Older plugins leave the flag off, so their images stay on.
 
 ### Messages and calls
 
@@ -228,5 +230,5 @@ Everything. In particular:
 ## ABI
 
 `sea_sdk::abi` is the whole contract. It holds `repr(C)` records that start with their size. New fields come only
-at the end. A plugin has one export, `sea_plugin`. The version is 1.2. A plugin keeps working with a newer Sea of the
+at the end. A plugin has one export, `sea_plugin`. The version is 1.3. A plugin keeps working with a newer Sea of the
 same major version. There is no C header yet.

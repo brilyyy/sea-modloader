@@ -32,6 +32,24 @@ use windows::{
 
 type Source = Box<dyn Fn(usize) -> Option<Page> + Send + Sync>;
 
+/// The overlay appearance from `[sea.overlay]`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Options {
+    /// 0 to 1, for the text panel and images.
+    pub opacity: f32,
+    /// Draw images at all.
+    pub image_enable: bool,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            opacity: 1.0,
+            image_enable: true,
+        }
+    }
+}
+
 /// The images scripts have set. `list` must not wait: it is called while the game presents.
 pub struct Sprites {
     pub any: Arc<AtomicBool>,
@@ -60,6 +78,7 @@ struct State {
     log: File,
     pages: Source,
     sprites: Sprites,
+    options: Options,
 }
 
 /// The overlay key was pressed while there are `pages` pages.
@@ -81,15 +100,17 @@ pub fn install(
     file: File,
     source: impl Fn(usize) -> Option<Page> + Send + Sync + 'static,
     sprites: Sprites,
+    options: Options,
 ) -> Result<(), String> {
     STATE
         .set(State {
             log: file,
             pages: Box::new(source),
             sprites,
+            options,
         })
         .map_err(|_| "already installed")?;
-    if let Err(e) = images::compile() {
+    if let Err(e) = images::compile(options.opacity) {
         NO_IMAGES.store(true, Ordering::Relaxed);
         log(format_args!("overlay images disabled: {e}"));
     }
@@ -239,11 +260,15 @@ impl Drop for Frame {
 
 /// Whether this frame has anything to draw, or textures to drop.
 fn has_work(open: usize) -> bool {
+    let options = STATE.get().map(|state| state.options).unwrap_or_default();
+    let images_on = !NO_IMAGES.load(Ordering::Relaxed);
     open != 0
-        || images::held() && !NO_IMAGES.load(Ordering::Relaxed)
-        || STATE.get().is_some_and(|state| {
-            state.sprites.any.load(Ordering::Acquire) && !NO_IMAGES.load(Ordering::Relaxed)
-        })
+        || images_on
+            && (images::held()
+                || options.image_enable
+                    && STATE
+                        .get()
+                        .is_some_and(|state| state.sprites.any.load(Ordering::Acquire)))
 }
 
 unsafe fn frame(chain: *mut c_void, flags: u32, open: usize) -> Frame {
@@ -307,9 +332,13 @@ unsafe fn paint(chain: *mut c_void, open: usize) -> Result<(), String> {
     let page = open
         .checked_sub(1)
         .and_then(|index| or_own(index, (state.pages)(index)));
-    let listed = (!NO_IMAGES.load(Ordering::Relaxed)).then(|| (state.sprites.list)());
+    let images_on = !NO_IMAGES.load(Ordering::Relaxed);
+    let listed = (images_on && state.options.image_enable).then(|| (state.sprites.list)());
     let images = listed.as_ref().map(|all| visible(all, page.as_ref()));
-    if page.is_none() && images.as_ref().is_none_or(|i| i.is_empty()) && !images::held() {
+    if page.is_none()
+        && images.as_ref().is_none_or(|i| i.is_empty())
+        && (!images_on || !images::held())
+    {
         return Ok(());
     }
     // SAFETY: the caller passes the swap chain being presented; not released here.
@@ -330,15 +359,22 @@ unsafe fn paint(chain: *mut c_void, open: usize) -> Result<(), String> {
         }
         let device = back.GetDevice().map_err(error)?;
         // A failure costs the images only.
-        if let Some(images) = images
-            && let Err(e) = images::draw(&device, &back, &desc, &images)
-        {
-            NO_IMAGES.store(true, Ordering::Relaxed);
-            images::discard();
-            log(format_args!("overlay images disabled: {e}"));
+        if let Some(images) = images {
+            if let Err(e) = images::draw(&device, &back, &desc, &images) {
+                NO_IMAGES.store(true, Ordering::Relaxed);
+                images::discard();
+                log(format_args!("overlay images disabled: {e}"));
+            }
+        } else if images_on && images::held() {
+            // Images were turned off: drop their textures.
+            if let Err(e) = images::draw(&device, &back, &desc, &[]) {
+                NO_IMAGES.store(true, Ordering::Relaxed);
+                images::discard();
+                log(format_args!("overlay images disabled: {e}"));
+            }
         }
         if let Some(page) = page {
-            panel::copy(&device, &back, &desc, page)?;
+            panel::copy(&device, &back, &desc, page, state.options.opacity)?;
         }
     }
     Ok(())

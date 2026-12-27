@@ -26,7 +26,10 @@ V vs(uint i : SV_VertexID) {
 }
 Texture2D image : register(t0);
 SamplerState linear_clamp : register(s0);
-float4 ps(V v) : SV_Target { return image.Sample(linear_clamp, v.t); }
+float4 ps(V v) : SV_Target {
+    float4 c = image.Sample(linear_clamp, v.t);
+    return float4(c.rgb, c.a * OPACITY);
+}
 ";
 
 struct Shaders {
@@ -44,15 +47,17 @@ pub(super) fn held() -> bool {
     HELD.load(Ordering::Relaxed)
 }
 
-/// Compiles the shaders. Not on a render thread.
-pub(super) fn compile() -> Result<(), String> {
+/// Compiles the shaders, with the overlay opacity built into the pixel shader. Not on a render
+/// thread.
+pub(super) fn compile(opacity: f32) -> Result<(), String> {
+    let source = HLSL.replace("OPACITY", &format!("{opacity:.6}f"));
     let shader = |entry: PCSTR, target: PCSTR| -> Result<Vec<u8>, String> {
         let mut code: Option<ID3DBlob> = None;
         // SAFETY: the source and its length, constant strings and one output.
         unsafe {
             D3DCompile(
-                HLSL.as_ptr().cast(),
-                HLSL.len(),
+                source.as_ptr().cast(),
+                source.len(),
                 None,
                 None,
                 None,
@@ -234,7 +239,79 @@ pub(super) unsafe fn draw(
     }
 }
 
+/// Draws an already uploaded panel texture at the top left with the overlay opacity.
+pub(super) unsafe fn draw_panel(
+    device: &ID3D11Device,
+    back: &ID3D11Texture2D,
+    texture: &ID3D11Texture2D,
+    size: (u32, u32),
+) -> Result<(), String> {
+    if CODE.get().is_none() {
+        return Err("shader not compiled".into());
+    }
+    let Ok(mut gpu) = GPU.try_lock() else {
+        return Ok(());
+    };
+    if gpu
+        .as_ref()
+        .is_none_or(|gpu| gpu.device.as_raw() != device.as_raw())
+    {
+        *gpu = None;
+        // SAFETY: a live device.
+        *gpu = Some(unsafe { Gpu::new(device) }.map_err(|e| e.to_string())?);
+    }
+    let gpu = gpu.as_mut().ok_or("no device")?;
+    let mut view = None;
+    // SAFETY: the panel texture is live and was made with a shader resource bind flag.
+    unsafe { device.CreateShaderResourceView(texture, None, Some(&mut view)) }
+        .map_err(|e| e.to_string())?;
+    let view = view.ok_or("no panel view")?;
+    // SAFETY: live objects of one device.
+    unsafe {
+        let list = gpu.record_panel(back, &view, size)?;
+        gpu.replay(&list)
+    }
+}
+
 impl Gpu {
+    unsafe fn record_panel(
+        &self,
+        back: &ID3D11Texture2D,
+        view: &ID3D11ShaderResourceView,
+        size: (u32, u32),
+    ) -> Result<ID3D11CommandList, String> {
+        let error = |e: windows::core::Error| e.to_string();
+        // SAFETY: plain COM calls on live objects of one device.
+        unsafe {
+            let mut target = None;
+            self.device
+                .CreateRenderTargetView(back, None, Some(&mut target))
+                .map_err(error)?;
+            let context = &self.deferred;
+            context.OMSetRenderTargets(Some(&[target]), None);
+            context.OMSetBlendState(&self.blend, None, u32::MAX);
+            context.IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+            context.VSSetShader(&self.vertex, None);
+            context.PSSetShader(&self.pixel, None);
+            context.PSSetSamplers(0, Some(&[Some(self.sampler.clone())]));
+            context.RSSetViewports(Some(&[D3D11_VIEWPORT {
+                TopLeftX: super::MARGIN as f32,
+                TopLeftY: super::MARGIN as f32,
+                Width: size.0 as f32,
+                Height: size.1 as f32,
+                MinDepth: 0.0,
+                MaxDepth: 1.0,
+            }]));
+            context.PSSetShaderResources(0, Some(&[Some(view.clone())]));
+            context.Draw(4, 0);
+            let mut list = None;
+            self.deferred
+                .FinishCommandList(false, Some(&mut list))
+                .map_err(error)?;
+            list.ok_or_else(|| "no command list".into())
+        }
+    }
+
     /// Records the draws of `sprites` on the deferred context.
     unsafe fn record(
         &mut self,

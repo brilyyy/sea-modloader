@@ -7,7 +7,7 @@
 use core::{ffi::c_void, mem::size_of, sync::atomic::AtomicPtr};
 
 pub const MAJOR: u16 = 1;
-pub const MINOR: u16 = 2;
+pub const MINOR: u16 = 3;
 /// Major in the high half.
 pub const VERSION: u32 = (MAJOR as u32) << 16 | MINOR as u32;
 
@@ -66,6 +66,8 @@ pub const PERIODS: [&str; 11] = [
 /// Bits of [`ImageRecord::flags`].
 pub const IMAGE_WIDTH: u32 = 1;
 pub const IMAGE_PAGE: u32 = 2;
+/// The image is hidden while its slot in the placement stays. A new flag; old plugins leave it 0.
+pub const IMAGE_DISABLE: u32 = 4;
 
 /// Where an image shows, for [`HostRecord::image`].
 #[repr(C)]

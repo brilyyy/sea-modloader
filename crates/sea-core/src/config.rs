@@ -207,6 +207,43 @@ pub fn overlay(src: &str) -> Result<Option<u8>, &'static str> {
     Ok(enabled.then_some(key))
 }
 
+/// `[sea.overlay] opacity`: 0 to 1, default 1.
+pub fn overlay_opacity(src: &str) -> Result<f32, &'static str> {
+    let sea = sea(src)?;
+    let Some(overlay) = sea.get("overlay") else {
+        return Ok(1.0);
+    };
+    let overlay = overlay.as_table().ok_or("expected [sea.overlay]")?;
+    let Some(value) = overlay.get("opacity") else {
+        return Ok(1.0);
+    };
+    let value = value
+        .as_float()
+        .or_else(|| value.as_integer().map(|n| n as f64))
+        .filter(|v| (0.0..=1.0).contains(v))
+        .ok_or("expected sea.overlay.opacity from 0 to 1")?;
+    Ok(value as f32)
+}
+
+/// `[sea.overlay] image.enable`: draw images over the game, default true.
+pub fn overlay_image_enabled(src: &str) -> Result<bool, &'static str> {
+    let sea = sea(src)?;
+    let Some(overlay) = sea.get("overlay") else {
+        return Ok(true);
+    };
+    let overlay = overlay.as_table().ok_or("expected [sea.overlay]")?;
+    let Some(image) = overlay.get("image") else {
+        return Ok(true);
+    };
+    let image = image.as_table().ok_or("expected [sea.overlay.image]")?;
+    match image.get("enable") {
+        Some(v) => v
+            .as_bool()
+            .ok_or("expected boolean sea.overlay.image.enable"),
+        None => Ok(true),
+    }
+}
+
 fn add_mods(config: &mut Config, list: &toml::Value) -> Result<(), &'static str> {
     for v in list.as_array().ok_or("expected sea.mods array")? {
         let id = v.as_str().ok_or("expected string mod id")?;
@@ -456,6 +493,8 @@ mod tests {
         let running = env!("CARGO_PKG_VERSION");
         assert_eq!(config(src, game), config("", game));
         assert_eq!(overlay(src), overlay(""));
+        assert_eq!(overlay_opacity(src), Ok(1.0));
+        assert_eq!(overlay_image_enabled(src), Ok(true));
         assert_eq!(enabled(src), enabled(""));
         assert_eq!(match_enabled(src), match_enabled(""));
         assert_eq!(pretend(src), pretend(""));
@@ -463,18 +502,28 @@ mod tests {
         let sea = sea(src).unwrap();
         assert_eq!(sea["version"].as_str(), Some(running));
         // Absent means default too, so also check that each one is written out.
-        let mut keys = Vec::new();
-        for (name, value) in &sea {
-            match value.as_table() {
-                Some(t) => keys.extend(t.keys().map(|k| format!("{name}.{k}"))),
-                None => keys.push(name.clone()),
+        fn collect(prefix: &str, table: &toml::Table, keys: &mut Vec<String>) {
+            for (name, value) in table {
+                let path = if prefix.is_empty() {
+                    name.clone()
+                } else {
+                    format!("{prefix}.{name}")
+                };
+                match value.as_table() {
+                    Some(inner) => collect(&path, inner, keys),
+                    None => keys.push(path),
+                }
             }
         }
+        let mut keys = Vec::new();
+        collect("", &sea, &mut keys);
         keys.sort();
         let all = [
             "mods",
             "overlay.enabled",
+            "overlay.image.enable",
             "overlay.key",
+            "overlay.opacity",
             "probe.cpk_prepare",
             "probe.match",
             "replace_cpk.enabled",
@@ -552,6 +601,34 @@ mod tests {
             "[sea.overlay",
         ] {
             assert!(overlay(bad).is_err(), "{bad}");
+        }
+        assert_eq!(overlay_opacity(""), Ok(1.0));
+        assert_eq!(overlay_opacity("sea.overlay.opacity = 0.75"), Ok(0.75));
+        assert_eq!(overlay_opacity("sea.overlay.opacity = 0"), Ok(0.0));
+        for bad in [
+            "sea.overlay.opacity = 1.1",
+            "sea.overlay.opacity = -0.1",
+            "sea.overlay.opacity = '0.5'",
+            "sea.overlay.opacity = nan",
+            "sea.overlay = 1",
+        ] {
+            assert!(overlay_opacity(bad).is_err(), "{bad}");
+        }
+        assert_eq!(overlay_image_enabled(""), Ok(true));
+        assert_eq!(
+            overlay_image_enabled("sea.overlay.image.enable = false"),
+            Ok(false)
+        );
+        assert_eq!(
+            overlay_image_enabled("[sea.overlay.image]\nenable = true"),
+            Ok(true)
+        );
+        for bad in [
+            "sea.overlay.image = true",
+            "sea.overlay.image.enable = 1",
+            "sea.overlay = 1",
+        ] {
+            assert!(overlay_image_enabled(bad).is_err(), "{bad}");
         }
     }
 }

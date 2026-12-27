@@ -35,6 +35,18 @@ pub struct MatchInfo {
     pub away_gk_kit: Option<u32>,
 }
 
+impl Default for Image {
+    fn default() -> Self {
+        Self {
+            x: 0.0,
+            y: 0.0,
+            width: None,
+            page: false,
+            enable: true,
+        }
+    }
+}
+
 /// The score and the clock of the running match, as `score` in Luau. All `None` is no match.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Score {
@@ -48,7 +60,7 @@ pub struct Score {
 }
 
 /// Where [`Host::image`] shows a picture: the options of `ctx.overlay.image` in Luau.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Image {
     /// Of the top left corner, 0 to 1 of the screen.
     pub x: f32,
@@ -57,6 +69,8 @@ pub struct Image {
     pub width: Option<f32>,
     /// Drawn only while this mod's overlay page is open.
     pub page: bool,
+    /// `false` keeps the image loaded and placed but hides it. The default is `true`.
+    pub enable: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -202,6 +216,9 @@ impl Host {
             }
             if image.page {
                 flags |= abi::IMAGE_PAGE;
+            }
+            if !image.enable {
+                flags |= abi::IMAGE_DISABLE;
             }
             ImageRecord {
                 size: size_of::<ImageRecord>() as u32,

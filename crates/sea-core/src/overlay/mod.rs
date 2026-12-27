@@ -15,6 +15,10 @@ use std::{
     sync::{Arc, LazyLock},
 };
 
+/// From the top left corner of the screen.
+#[cfg(windows)]
+pub(super) const MARGIN: u32 = 8;
+
 /// A mod id and its text.
 pub type Page = (Arc<str>, Arc<str>);
 

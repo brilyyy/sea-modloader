@@ -2,7 +2,7 @@
 //! uploads the result and copies it onto the back buffer, so it touches no pipeline state.
 
 use super::{
-    convert, is_own,
+    MARGIN, convert, images, is_own,
     present::{Page, disable, log},
     shrink_over,
 };
@@ -27,8 +27,6 @@ use windows::{
 static PANELS: Mutex<Vec<Panel>> = Mutex::new(Vec::new());
 const PANEL_LIMIT: usize = 4;
 static RASTER: OnceLock<SyncSender<Wanted>> = OnceLock::new();
-/// From the top left corner of the screen.
-const MARGIN: u32 = 8;
 /// Cascadia Mono, under the license beside it.
 static FONT: &[u8] = include_bytes!("../../assets/cascadia-mono/CascadiaMono-Regular.ttf");
 static LOGO: &[u8] = include_bytes!("../../assets/logo.png");
@@ -84,6 +82,7 @@ pub(super) unsafe fn copy(
     back: &ID3D11Texture2D,
     desc: &D3D11_TEXTURE2D_DESC,
     page: Page,
+    opacity: f32,
 ) -> Result<(), String> {
     // Never waits: another thread has the panels, so this frame does without.
     let Ok(mut panels) = PANELS.try_lock() else {
@@ -119,6 +118,13 @@ pub(super) unsafe fn copy(
     let Some((_, texture)) = &panel.texture else {
         return Ok(());
     };
+    if opacity < 1.0
+        && let Err(e) = unsafe { images::draw_panel(device, back, texture, panel.size) }
+    {
+        log(format_args!("overlay panel opacity: {e}; copied opaque"));
+    } else if opacity < 1.0 {
+        return Ok(());
+    }
     let area = D3D11_BOX {
         left: 0,
         top: 0,

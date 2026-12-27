@@ -9,9 +9,10 @@
   Every use needs a `SAFETY` comment. Everything else has `#![forbid(unsafe_code)]`.
 - Never keep a pointer into the game between calls. Never make a `&T` to its memory. Copy values out instead.
 - Configuration is TOML.
-- One version for all crates, set in the root `Cargo.toml`. A new feature, or a changed script or plugin API, raises the middle number.
+- One version for all crates except `sea-sdk`, set in the root `Cargo.toml`. A new feature, or a changed script or plugin API, raises the middle number.
   A fix raises the last number. A version bump also updates `version` in `starter/sea/sea.toml`. A test checks it.
   Write what changed for players and mod authors in `CHANGELOG.md`. The website does not build without it.
+- `sea-sdk` is published to crates.io and has its own version, in `crates/sea-sdk/Cargo.toml`.
 
 ## License of what you send
 

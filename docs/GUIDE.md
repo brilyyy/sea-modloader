@@ -53,7 +53,7 @@ To turn it on, edit `sea/sea.toml`, then restart the game:
 
 ```toml
 [sea]
-version = "0.19.0"
+version = "0.20.0"
 mods = ["my-mod"]
 ```
 
@@ -92,7 +92,7 @@ Its `config.toml` has all its settings.
 | `[sea] mods` | `[]` | active mods. If two change the same thing, the first one wins. `"native:<id>"` also lets the mod's `plugin.dll` run |
 | `[sea.replace_cpk] enabled` | `true` | use the `replace_cpk` folders. Before Sea 0.19.0 they were called `livecpk`. That name still works, for the folder and for this table |
 | `[sea.replace_cpk] roots` | `[]` | more folders of loose files, relative to the game folder, after all mods |
-| `[sea.overlay] enabled`, `key` | `true`, `"F1"` | the panel and the key that opens it; with no mod text it shows Sea's logo and version |
+| `[sea.overlay] enabled`, `key`, `opacity`, `image.enable` | `true`, `"F1"`, `1.0`, `true` | the panel, the key that opens it, the opacity of the panel and images, and whether images are drawn |
 | `[sea.probe] cpk_prepare`, `match` | `false` | extra log lines for finding problems |
 | `[sea.probe] pretend` | off | `{ tournament = 4, stage = 53 }` reports every exhibition to mods as a match of that tournament and stage, for trying mods |
 

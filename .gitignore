@@ -6,3 +6,5 @@
 /modules
 /private
 /crates/sea-script/tests/modules_*.rs
+# Holds a changed game texture: local only.
+/starter/sea/mods/sea-logo

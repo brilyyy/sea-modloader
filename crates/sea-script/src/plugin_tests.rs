@@ -493,7 +493,7 @@ fn images_of_plugins_and_of_the_open_page_only() {
         mods.0.path().join("a/main.luau"),
         r#"return {init = function(ctx)
             ctx.overlay.image("content/a.png", {x = 0.5, page = true})
-            for _, bad in {{page = 1}, {other = true}, {x = 2}} do
+            for _, bad in {{page = 1}, {enable = 1}, {other = true}, {x = 2}} do
                 assert(not pcall(ctx.overlay.image, "content/a.png", bad))
             end
         end}"#,
@@ -506,6 +506,16 @@ fn images_of_plugins_and_of_the_open_page_only() {
             width: Some(0.5),
             ..Placement::default()
         };
+        native.image("content/a.png", Some(at)).unwrap();
+        native
+            .image(
+                "content/a.png",
+                Some(Placement {
+                    enable: false,
+                    ..at
+                }),
+            )
+            .unwrap();
         native.image("content/a.png", Some(at)).unwrap();
         for bad in [
             Placement { x: 1.5, ..at },

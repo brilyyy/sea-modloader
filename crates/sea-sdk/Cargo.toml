@@ -1,9 +1,13 @@
 [package]
 name = "sea-sdk"
-version.workspace = true
+# Its own version, not the one of Sea.
+version = "0.1.0"
 edition.workspace = true
-publish.workspace = true
+publish = true
 license = "MIT"
+description = "Write native plugins for Sea, a modloader for FL_2027"
+repository = "https://github.com/brilyyy/sea-modloader"
+readme = "README.md"
 
 [[example]]
 name = "hook_own"
