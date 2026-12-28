@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 126 64">
+  <defs>
+    <g id="fish">
+      <path d="M0 1 9 6Q23-6 35 6 23 18 9 6L0 11l2-5Z"/>
+      <circle fill="#0C2A3A" cx="28" cy="5" r="1.4"/>
+    </g>
+  </defs>
+  <g fill="#3FB6B2">
+    <use xlink:href="#fish" transform="translate(32 0) scale(.8)"/>
+    <use xlink:href="#fish" transform="translate(0 24) scale(.65)"/>
+    <use xlink:href="#fish" transform="translate(60 50)"/>
+  </g>
+  <g fill="#A9DDD9">
+    <use xlink:href="#fish" transform="translate(69 10) scale(.75)"/>
+    <use xlink:href="#fish" transform="translate(32 23) scale(1.2)"/>
+    <use xlink:href="#fish" transform="translate(18 46) scale(.7)"/>
+  </g>
+  <use xlink:href="#fish" transform="translate(84 28) scale(1.2)" fill="#FFC94D"/>
+</svg>

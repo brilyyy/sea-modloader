@@ -1,0 +1,6 @@
+# Settings of ball-deform. Read when the game starts.
+
+pressure = 0.8  # bar in the ball; the Laws of the Game allow 0.6 to 1.1, FIFA tests at 0.8
+slow = 8        # how many times slower than real it gets round again: a real dent lasts 8 ms, about one picture
+strength = 1    # 1 is the real depth, 0 is always round, up to 2
+flat = true     # the side that was hit is flat; false makes the whole ball shorter instead

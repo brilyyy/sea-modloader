@@ -18,6 +18,10 @@ Native plugins can share values that hooks read, a new plugin publishes the weat
 
 - **The overlay keys.** Space opens and closes the overlay (before: F1 went through the pages), U and O change the page, and while a page is open I J K L move instead of the arrows; Y H are PageUp and PageDown, N is Minus and M is Home. A `sea.toml` with `key = "F1"` keeps F1 for opening; [the old keys](docs/SCRIPTING.md#keys-of-an-open-page) can all be set back.
 
+### Fixed
+
+- A hook is no longer refused at random (os error 87 or 5) when a thread of the game ends while Sea stops the threads to install it.
+
 ## 0.21.0 (2026-12-28)
 
 Mods can change individual shaders in the same pack and adjust menu layouts. Restart the game after either change.

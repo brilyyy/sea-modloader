@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Sea · Artwork</title>
+  <style>
+    body { margin: 0 auto; max-width: 1200px; padding: 2vw 4vw 6vw; background: #061821; color: #F4F7F8; font: 16px/1.5 system-ui, sans-serif }
+    h1 { font-size: 2.5rem; letter-spacing: -.04em; margin-bottom: 0 }
+    h2 { margin: 2em 0 .5em; color: #A9DDD9 }
+    p { color: #A9C3CC; margin-top: 0 }
+    b { color: #FFC94D }
+    section { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,235px),1fr)); gap: 20px 12px }
+    a { color: inherit; text-decoration: none; font: 14px/2 monospace }
+    a:hover, a:focus-visible { color: #FFC94D; text-decoration: underline }
+    span { display: flex; align-items: center; justify-content: center; gap: 24px; height: 80px; background-color: #0C2A3A; color: #F4F7F8 }
+    span:first-child { border-radius: 6px 6px 0 0 }
+    span:last-child { background-color: #5A5142; border-radius: 0 0 6px 6px }
+    img { width: 120px; height: 82px; object-fit: contain }
+    .seabed span { height: 122px }
+    .water { grid-template-columns: 1fr }
+    .water span { height: 520px; background-image: var(--tile); background-repeat: repeat }
+  </style>
+</head>
+<body>
+  <h1><b>Sea</b> / Artwork</h1>
+  <p>Night #0C2A3A above, sand #5A5142 below. Select a study to open its SVG.</p>
+  <h2>Icons</h2>
+  <p>16, 20 and 40 px · Foam #F4F7F8</p>
+  <section class="icons">
+    <a href="icons/agent.svg">agent
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path id="agent" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 2v3M5 5h10q2 0 2 2v7q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 10v1m6-1v1"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#agent"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#agent"/></svg></span>
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><use href="#agent"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#agent"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#agent"/></svg></span>
+    </a>
+    <a href="icons/benchmark.svg">benchmark
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path id="benchmark" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 15a8 8 0 1 1 14 0M10 12l4-5M9 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#benchmark"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#benchmark"/></svg></span>
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><use href="#benchmark"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#benchmark"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#benchmark"/></svg></span>
+    </a>
+    <a href="icons/copy.svg">copy
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path id="copy" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 7h6q2 0 2 2v6q0 2-2 2H9q-2 0-2-2V9q0-2 2-2ZM3 12V5q0-2 2-2h7"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#copy"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#copy"/></svg></span>
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><use href="#copy"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#copy"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#copy"/></svg></span>
+    </a>
+    <a href="icons/docs.svg">docs
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path id="docs" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 5Q7 3 2 4v12q5-1 8 1 3-2 8-1V4q-5-1-8 1v12"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#docs"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#docs"/></svg></span>
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><use href="#docs"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#docs"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#docs"/></svg></span>
+    </a>
+    <a href="icons/download.svg">download
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path id="download" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 2v10m-4-4 4 4 4-4M3 13v2q0 2 2 2h10q2 0 2-2v-2"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#download"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#download"/></svg></span>
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><use href="#download"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#download"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#download"/></svg></span>
+    </a>
+    <a href="icons/events.svg">events
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path id="events" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M2 10h4l3-7 3 14 3-7h3"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#events"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#events"/></svg></span>
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><use href="#events"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#events"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#events"/></svg></span>
+    </a>
+    <a href="icons/external.svg">external
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path id="external" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3h5v5m0-5-8 8M8 4H5q-2 0-2 2v9q0 2 2 2h9q2 0 2-2v-3"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#external"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#external"/></svg></span>
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><use href="#external"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#external"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#external"/></svg></span>
+    </a>
+    <a href="icons/files.svg">files
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path id="files" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M2 6q0-2 2-2h4l2 2h6q2 0 2 2v6q0 2-2 2H4q-2 0-2-2ZM2 9h16"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#files"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#files"/></svg></span>
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><use href="#files"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#files"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#files"/></svg></span>
+    </a>
+    <a href="icons/plugin.svg">plugin
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path id="plugin" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3v4m6-4v4M4 7h12M5 7v3a5 5 0 0 0 10 0V7m-5 8v3"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#plugin"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#plugin"/></svg></span>
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><use href="#plugin"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#plugin"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#plugin"/></svg></span>
+    </a>
+    <a href="icons/reload.svg">reload
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path id="reload" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M17 3v5h-5m5 0a7 7 0 1 0-.5 6"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#reload"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#reload"/></svg></span>
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><use href="#reload"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#reload"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#reload"/></svg></span>
+    </a>
+    <a href="icons/rules.svg">rules
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path id="rules" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 2q3 2 7 2v5q0 6-7 9-7-3-7-9V4q4 0 7-2ZM7 10l2 2 4-5"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#rules"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#rules"/></svg></span>
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><use href="#rules"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#rules"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#rules"/></svg></span>
+    </a>
+    <a href="icons/script.svg">script
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path id="script" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 5 2 10l4 5m8-10 4 5-4 5M12 3 8 17"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#script"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#script"/></svg></span>
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><use href="#script"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><use href="#script"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20" aria-hidden="true"><use href="#script"/></svg></span>
+    </a>
+  </section>
+  <h2>Seabed</h2>
+  <section class="seabed">
+    <a href="seabed/anemone.svg">anemone
+      <span><img src="seabed/anemone.svg" alt=""/></span>
+      <span><img src="seabed/anemone.svg" alt=""/></span>
+    </a>
+    <a href="seabed/conch.svg">conch
+      <span><img src="seabed/conch.svg" alt=""/></span>
+      <span><img src="seabed/conch.svg" alt=""/></span>
+    </a>
+    <a href="seabed/coral-brain.svg">coral-brain
+      <span><img src="seabed/coral-brain.svg" alt=""/></span>
+      <span><img src="seabed/coral-brain.svg" alt=""/></span>
+    </a>
+    <a href="seabed/coral-branch.svg">coral-branch
+      <span><img src="seabed/coral-branch.svg" alt=""/></span>
+      <span><img src="seabed/coral-branch.svg" alt=""/></span>
+    </a>
+    <a href="seabed/coral-fan.svg">coral-fan
+      <span><img src="seabed/coral-fan.svg" alt=""/></span>
+      <span><img src="seabed/coral-fan.svg" alt=""/></span>
+    </a>
+    <a href="seabed/fish-school.svg">fish-school
+      <span><img src="seabed/fish-school.svg" alt=""/></span>
+      <span><img src="seabed/fish-school.svg" alt=""/></span>
+    </a>
+    <a href="seabed/fish-small.svg">fish-small
+      <span><img src="seabed/fish-small.svg" alt=""/></span>
+      <span><img src="seabed/fish-small.svg" alt=""/></span>
+    </a>
+    <a href="seabed/jellyfish.svg">jellyfish
+      <span><img src="seabed/jellyfish.svg" alt=""/></span>
+      <span><img src="seabed/jellyfish.svg" alt=""/></span>
+    </a>
+    <a href="seabed/rock-cluster.svg">rock-cluster
+      <span><img src="seabed/rock-cluster.svg" alt=""/></span>
+      <span><img src="seabed/rock-cluster.svg" alt=""/></span>
+    </a>
+    <a href="seabed/scallop.svg">scallop
+      <span><img src="seabed/scallop.svg" alt=""/></span>
+      <span><img src="seabed/scallop.svg" alt=""/></span>
+    </a>
+    <a href="seabed/seaweed.svg">seaweed
+      <span><img src="seabed/seaweed.svg" alt=""/></span>
+      <span><img src="seabed/seaweed.svg" alt=""/></span>
+    </a>
+    <a href="seabed/urchin.svg">urchin
+      <span><img src="seabed/urchin.svg" alt=""/></span>
+      <span><img src="seabed/urchin.svg" alt=""/></span>
+    </a>
+  </section>
+  <h2>Water</h2>
+  <p>Tiles repeat at their intrinsic size.</p>
+  <section class="water">
+    <a href="water/bubbles.svg" style="--tile: url(water/bubbles.svg)">bubbles
+      <span></span>
+      <span></span>
+    </a>
+    <a href="water/caustics.svg" style="--tile: url(water/caustics.svg)">caustics
+      <span></span>
+      <span></span>
+    </a>
+    <a href="water/current-lines.svg" style="--tile: url(water/current-lines.svg)">current-lines
+      <span></span>
+      <span></span>
+    </a>
+    <a href="water/ripples-wide.svg" style="--tile: url(water/ripples-wide.svg)">ripples-wide
+      <span></span>
+      <span></span>
+    </a>
+    <a href="water/sand-grain.svg" style="--tile: url(water/sand-grain.svg)">sand-grain
+      <span></span>
+      <span></span>
+    </a>
+  </section>
+</body>
+</html>

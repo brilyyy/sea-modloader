@@ -1,25 +1,11 @@
 /* The sea floor. Turns happen around the root of each part; .awake is set while the floor is on the screen. */
-.floor .sway,.floor .lid,.floor .bubble,.floor .gleam{transform-box:view-box;transform-origin:0 0;animation-play-state:paused}
-.floor .bubble{opacity:0}
-.floor .pearl{opacity:0}
+.floor .sway,.floor .gleam{transform-box:view-box;transform-origin:0 0;animation-play-state:paused}
 .floor .gleam{opacity:.35}
 @media (prefers-reduced-motion:no-preference){
-.floor.awake :is(.sway,.lid,.bubble,.pearl,.gleam){animation-play-state:running}
+.floor.awake :is(.sway,.gleam){animation-play-state:running}
 .floor .sway{animation:sway 7s ease-in-out var(--d) infinite alternate;--a:1.2deg}
-.floor .s1{--a:2deg}.floor .s2{--a:3deg}.floor .s3{--a:4deg}
-.floor .w0{--a:3deg}.floor .w1{--a:5deg}.floor .w2{--a:7deg}.floor .w3{--a:9deg}
-.floor .lid{animation:lid 14s cubic-bezier(.5,0,.3,1) var(--d) infinite}
-.floor .pearl{animation:pearl 14s linear var(--d) infinite}
-.floor .bubble{animation:bubble 14s linear var(--d) infinite}
-.floor .bubble.two{animation-delay:calc(var(--d) + .7s)}
+.floor .s1{--a:2deg}
 .floor .gleam{animation:gleam 9s ease-in-out var(--d) infinite alternate}
-/* pointer or tap: the shell opens at once */
-.floor .shell{pointer-events:auto}
-.floor .shell:is(:hover,.open) .lid{animation:none;transform:translateY(-3px) rotate(-26deg);transition:transform .35s}
-.floor .shell:is(:hover,.open) .pearl{animation:none;opacity:1}
 }
 @keyframes sway{from{transform:rotate(calc(var(--a)*-1))}to{transform:rotate(var(--a))}}
-@keyframes lid{0%,62%,100%{transform:none}70%,86%{transform:translateY(-3px) rotate(-26deg)}}
-@keyframes pearl{0%,64%,97%,100%{opacity:0}69%,88%{opacity:1}}
-@keyframes bubble{0%,70%{opacity:0;transform:none}72%{opacity:.9}94%{opacity:.5}100%{opacity:0;transform:translate(10px,-150px)}}
 @keyframes gleam{from{transform:translateX(-14px);opacity:.15}to{transform:translateX(14px);opacity:.55}}

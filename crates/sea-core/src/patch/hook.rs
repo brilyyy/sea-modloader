@@ -14,7 +14,10 @@ use std::{
     sync::atomic::{AtomicPtr, Ordering},
 };
 use windows_sys::Win32::{
-    Foundation::{ERROR_NO_MORE_FILES, GetLastError, INVALID_HANDLE_VALUE},
+    Foundation::{
+        ERROR_INVALID_PARAMETER, ERROR_NO_MORE_FILES, GetLastError, HANDLE, INVALID_HANDLE_VALUE,
+        STILL_ACTIVE,
+    },
     System::{
         Diagnostics::{
             Debug::{CONTEXT, CONTEXT_CONTROL_AMD64, FlushInstructionCache, GetThreadContext},
@@ -140,6 +143,14 @@ fn allocate_below(near: usize, site: usize) -> io::Result<Allocation> {
 #[repr(align(16))]
 struct AlignedContext(CONTEXT);
 
+/// Whether the thread has ended: there is nothing to suspend, and Windows refuses to. Allocates
+/// nothing.
+unsafe fn ended(thread: HANDLE) -> bool {
+    let mut code = 0;
+    // SAFETY: an open handle with the right to query, and a valid output.
+    unsafe { GetExitCodeThread(thread, &mut code) != 0 && code != STILL_ACTIVE as u32 }
+}
+
 /// Other threads; dropping resumes those that were suspended.
 struct Threads {
     handles: Vec<OwnedHandle>,
@@ -149,7 +160,7 @@ struct Threads {
 impl Drop for Threads {
     fn drop(&mut self) {
         for h in self.handles[..self.suspended].iter().rev() {
-            // SAFETY: each live handle had exactly one successful suspend.
+            // SAFETY: each live thread had exactly one successful suspend; an ended one ignores it.
             unsafe {
                 ResumeThread(h.as_raw_handle());
             }
@@ -166,7 +177,13 @@ impl Threads {
             // SAFETY: handles stay open; context is requested only after suspension.
             unsafe {
                 if SuspendThread(h.as_raw_handle()) == u32::MAX {
-                    return Err(io::Error::last_os_error());
+                    let error = io::Error::last_os_error();
+                    if !ended(h.as_raw_handle()) {
+                        return Err(error);
+                    }
+                    // Counted all the same: `drop` resumes the first `suspended` handles.
+                    self.suspended += 1;
+                    continue;
                 }
                 self.suspended += 1;
                 let mut ctx = AlignedContext(CONTEXT {
@@ -174,7 +191,11 @@ impl Threads {
                     ..Default::default()
                 });
                 if GetThreadContext(h.as_raw_handle(), &mut ctx.0) == 0 {
-                    return Err(io::Error::last_os_error());
+                    let error = io::Error::last_os_error();
+                    if !ended(h.as_raw_handle()) {
+                        return Err(error);
+                    }
+                    continue;
                 }
                 if patched.contains(&(ctx.0.Rip as usize)) {
                     return Err(io::ErrorKind::ResourceBusy.into());
@@ -211,14 +232,16 @@ fn threads() -> io::Result<Threads> {
                     0,
                     e.th32ThreadID,
                 );
-                if h.is_null() {
+                if !h.is_null() {
+                    let h = OwnedHandle::from_raw_handle(h);
+                    if GetProcessIdOfThread(h.as_raw_handle()) != GetCurrentProcessId() {
+                        return Err(io::Error::other("thread changed owner"));
+                    }
+                    handles.push(h);
+                } else if GetLastError() != ERROR_INVALID_PARAMETER {
+                    // 87 is a thread that ended since the snapshot: nothing to suspend.
                     return Err(io::Error::last_os_error());
                 }
-                let h = OwnedHandle::from_raw_handle(h);
-                if GetProcessIdOfThread(h.as_raw_handle()) != GetCurrentProcessId() {
-                    return Err(io::Error::other("thread changed owner"));
-                }
-                handles.push(h);
             }
             if Thread32Next(snapshot.as_raw_handle(), &mut e) == 0 {
                 if GetLastError() != ERROR_NO_MORE_FILES {
