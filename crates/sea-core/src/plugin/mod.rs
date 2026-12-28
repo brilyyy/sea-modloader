@@ -143,6 +143,9 @@ impl Receive for Loaded {
                     field(abi::HOME_GK_KIT, m.home_gk_kit),
                     field(abi::AWAY_GK_KIT, m.away_gk_kit),
                 ];
+                let grass = field(abi::GRASS, m.grass);
+                let pitch = field(abi::PITCH, m.pitch);
+                (record.grass, record.pitch) = (grass, pitch);
                 record.leg = leg;
                 [
                     record.home_kit,

@@ -42,7 +42,7 @@ struct Settings {
     match_probe: bool,
     /// `[sea.probe] pretend`: tournament and stage.
     pretend: Option<(u16, u32)>,
-    overlay_key: Option<u8>,
+    overlay_keys: Option<crate::input::Controls>,
     overlay_opacity: f32,
     overlay_images: bool,
 }
@@ -72,7 +72,7 @@ fn init() -> io::Result<()> {
         probe,
         match_probe,
         pretend,
-        overlay_key,
+        overlay_keys,
         overlay_opacity,
         overlay_images,
     } = settings(&src, &mut log);
@@ -86,7 +86,7 @@ fn init() -> io::Result<()> {
         writeln!(log, "cpk_prepare probe disabled")?;
     }
     if !probe && !match_probe && roots.is_empty() && host.is_none() {
-        return threads::start(overlay_key, overlay_opacity, overlay_images, &log);
+        return threads::start(overlay_keys, overlay_opacity, overlay_images, &log);
     }
     let mode = if !roots.is_empty() {
         "replace_cpk"
@@ -95,11 +95,21 @@ fn init() -> io::Result<()> {
     } else {
         "probe"
     };
-    let live = (!roots.is_empty() || host.is_some()).then(|| live::Live::new(base, roots));
+    let mut live = (!roots.is_empty() || host.is_some()).then(|| live::Live::new(base, roots));
     if let Some(host) = &host
-        && let Some(vfs) = live.as_ref().and_then(|live| live.vfs.clone())
+        && let Some(live) = &mut live
     {
-        host.set_roots(vfs);
+        if let Some(vfs) = &live.vfs {
+            host.set_roots(vfs.clone());
+        }
+        live.packs = crate::cpk::merged::Packs::build(
+            &dir,
+            host,
+            live.vfs.as_deref(),
+            crate::hlsl::shader,
+            &log,
+        );
+        live.packs.menus(&dir, host, live.vfs.as_deref(), &log);
     }
     let plugin_log = (!native.is_empty()).then(|| log.try_clone()).transpose()?;
     // With any script or plugin: a reload may subscribe to match_info, set text or bind a key later.
@@ -109,7 +119,7 @@ fn init() -> io::Result<()> {
     }
     writeln!(log, "cpk_prepare {mode} installed")?;
     install_game_hooks(base, &mut log, match_probe, pretend, scripted)?;
-    threads::start(overlay_key, overlay_opacity, overlay_images, &log)?;
+    threads::start(overlay_keys, overlay_opacity, overlay_images, &log)?;
     // Last: after the signatures are verified and Sea's own hooks are in.
     if let Some(file) = plugin_log
         && let Some(host) = prepare::host()
@@ -207,7 +217,7 @@ fn settings(src: &str, log: &mut impl Write) -> Settings {
             "pretend: exhibitions are reported as tournament {tournament}, stage {stage}"
         );
     }
-    let overlay_key = config::overlay(src).unwrap_or_else(|e| {
+    let overlay_keys = config::overlay(src).unwrap_or_else(|e| {
         let _ = writeln!(log, "overlay disabled: sea.toml: {e}");
         None
     });
@@ -223,7 +233,7 @@ fn settings(src: &str, log: &mut impl Write) -> Settings {
         probe,
         match_probe,
         pretend,
-        overlay_key,
+        overlay_keys,
         overlay_opacity,
         overlay_images,
     }

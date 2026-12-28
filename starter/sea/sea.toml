@@ -2,7 +2,7 @@
 
 [sea]
 # The Sea version this file was written for. Sea warns in sea.log when it does not fit.
-version = "0.20.0"
+version = "0.22.0"
 # Active mods (folders in sea/mods). If two change the same thing, the first one wins.
 # Write "native:<id>" to also let the mod's plugin.dll run, with full access to your computer.
 mods = []
@@ -16,8 +16,12 @@ roots = []
 [sea.overlay]
 # Show the panel.
 enabled = true
-# The key that opens it.
-key = "F1"
+# The key that opens and closes it, and the keys for the page before and after.
+key = "Space"
+prev = "U"
+next = "O"
+# While a page is open: I J K L move, Y H page, N off, M on. To change it, write the whole table:
+# remap = { I = "Up", J = "Left", K = "Down", L = "Right", Y = "PageUp", H = "PageDown", N = "Minus", M = "Home" }
 # Opacity of the panel and its images, 0 to 1.
 opacity = 1.0
 # Draw images set with ctx.overlay.image.

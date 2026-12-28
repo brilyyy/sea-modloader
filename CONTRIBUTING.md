@@ -26,6 +26,8 @@ to give it out under other terms.
 |---|---|
 | `crates/sea-core` | `sea.dll`: the hooks, overlay, input and sound inside the game. Starts in `src/startup.rs`; each folder beside it is one feature |
 | `crates/sea-script` | the Luau host and its API |
+| `crates/sea-shader` | the CPK reader, shader checks, pack merging and the `sea-shader` tool |
+| `crates/sea-ui` | menu layout edits and the `sea-ui list` tool |
 | `crates/sea-vfs` | the lookup of loose files |
 | `crates/sea-sdk` | what native plugins are written with |
 | `crates/sea-patcher` | makes the exe load `sea.dll` |
@@ -49,10 +51,11 @@ Tests marked `ignored` compare the signatures with the original exe. To run them
 
 `sea.dll` and the plugins must not import `libgcc`, `libstdc++` or `libwinpthread`. Check with `x86_64-w64-mingw32-objdump -p sea.dll`.
 
-Four examples of `sea-core` check parts of the DLL on Windows or Wine, without the game:
+Five examples of `sea-core` check parts of the DLL on Windows or Wine, without the game:
 
 - `overlay` and `plugin` end with `PASS` in the log next to the exe. The `plugin` example needs `match_log.dll` and `hook_own.dll` beside it.
   `hook_own.dll` is an example plugin of `sea-sdk`.
+- `shader` compiles and checks a vertex and pixel shader, checks compiler errors and prints `PASS`.
 - `disk_path` prints `PASS`.
 - `crash` leaves a report in `crash.log`.
 

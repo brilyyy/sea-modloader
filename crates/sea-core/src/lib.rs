@@ -8,6 +8,8 @@ mod cpk;
 mod crash_log;
 #[cfg(any(windows, test))]
 mod game;
+#[cfg(windows)]
+mod hlsl;
 #[cfg(any(windows, test))]
 mod input;
 #[cfg(windows)]

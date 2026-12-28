@@ -6,6 +6,7 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
+sea-ui = { path = "../sea-ui" }
 arc-swap = "1"
 serde_json = "1"
 sea-vfs = { path = "../sea-vfs" }

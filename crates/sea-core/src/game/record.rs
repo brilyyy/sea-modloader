@@ -17,6 +17,9 @@ pub const SETTINGS_COPY: usize = 0x70;
 /// Time, weather and season as the match reads them, in S.
 #[cfg_attr(not(windows), expect(dead_code))]
 pub const MATCH_CONDITIONS: [usize; 3] = [0x74, 0x78, 0x7c];
+/// Grass length and pitch condition in S.
+#[cfg_attr(not(windows), expect(dead_code))]
+pub const PITCH_STATE: [usize; 2] = [0xe4, 0xe8];
 /// The rain or snow variant, which S lacks: weather 1 with variant 0 is cloudy.
 pub const WEATHER_VARIANT: usize = 0x40;
 /// The uniform keys: home, away, then the two goalkeepers.

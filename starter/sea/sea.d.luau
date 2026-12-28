@@ -14,6 +14,8 @@ export type SeaMatchInfo = {
     season: ("summer" | "winter")?,
     time: ("day" | "night")?,
     weather: ("fine" | "cloudy" | "rain" | "snow")?,
+    grass: number?,
+    pitch: number?,
     home_kit: number?,
     away_kit: number?,
     home_gk_kit: number?,
@@ -101,7 +103,13 @@ export type SeaStore = {
     set: (key: string, value: (string | number | boolean)?) -> (),
 }
 
+export type SeaUI = {
+    move: (file: string, target: string, x: number?, y: number?) -> (),
+    scale: (file: string, target: string, x: number?, y: number?) -> (),
+}
+
 export type SeaContext = {
+    ui: SeaUI,
     api: number,
     config: { [string]: any },
     log: (message: string) -> (),
@@ -113,6 +121,7 @@ export type SeaContext = {
     expose: (name: string, fn: (value: any, from: string) -> any) -> (),
     call: (mod: string, name: string, value: any, fn: ((result: any, problem: string?) -> ())?) -> (),
     rewrite: (path: string, target: string?) -> (),
+    shader: (name: string, file: string?) -> (),
     provide: (path: string, data: (string | buffer)?) -> (),
     served: (path: string) -> string?,
     mount: (folder: string, on: boolean) -> (),

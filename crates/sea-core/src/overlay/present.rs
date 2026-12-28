@@ -3,7 +3,7 @@
 //! so it uses nothing of the crate but its parent module.
 
 pub use super::Page;
-use super::{convert, cycle, images, or_own, panel, visible};
+use super::{Turn, convert, cycle, flip, images, or_own, panel, step, visible};
 use sea_script::Sprite;
 use std::{
     cell::Cell,
@@ -68,6 +68,10 @@ static PRESENT: AtomicUsize = AtomicUsize::new(0);
 static PRESENT1: AtomicUsize = AtomicUsize::new(0);
 /// 0 is closed, `n + 1` is page `n`.
 static OPEN: AtomicUsize = AtomicUsize::new(0);
+/// The page that was open last, to open it again.
+static LAST: AtomicUsize = AtomicUsize::new(1);
+/// Sea's own bar while nothing is open: from the start of the game to the first kickoff.
+static BADGE: AtomicBool = AtomicBool::new(false);
 static FAILED: AtomicBool = AtomicBool::new(false);
 /// A back buffer that cannot be drawn on was logged.
 static SKIPPED: AtomicBool = AtomicBool::new(false);
@@ -81,13 +85,32 @@ struct State {
     options: Options,
 }
 
-/// The overlay key was pressed while there are `pages` pages.
-pub fn toggle(pages: usize) {
+/// A key of the overlay was pressed while there are `pages` pages.
+pub fn turn(turn: Turn, pages: usize) {
     if STATE.get().is_some() && !FAILED.load(Ordering::Relaxed) {
         // Only the key thread writes it, apart from `disable`.
         let open = OPEN.load(Ordering::Relaxed);
-        OPEN.store(cycle(open, pages), Ordering::Relaxed);
+        let next = match turn {
+            Turn::Toggle => flip(open, LAST.load(Ordering::Relaxed), pages),
+            Turn::Cycle => cycle(open, pages),
+            Turn::Previous => step(open, pages, false),
+            Turn::Next => step(open, pages, true),
+        };
+        if next != 0 {
+            LAST.store(next, Ordering::Relaxed);
+        }
+        OPEN.store(next, Ordering::Relaxed);
     }
+}
+
+/// Turned on only by what can also see the kickoff, so that it never stays for good.
+#[allow(dead_code)] // not in examples/overlay.rs
+pub fn set_badge(on: bool) {
+    BADGE.store(on, Ordering::Relaxed);
+}
+
+pub fn badge() -> bool {
+    BADGE.load(Ordering::Relaxed)
 }
 
 /// 0 while closed, else one more than the index of the open page.
@@ -263,6 +286,7 @@ fn has_work(open: usize) -> bool {
     let options = STATE.get().map(|state| state.options).unwrap_or_default();
     let images_on = !NO_IMAGES.load(Ordering::Relaxed);
     open != 0
+        || badge()
         || images_on
             && (images::held()
                 || options.image_enable
@@ -331,7 +355,8 @@ unsafe fn paint(chain: *mut c_void, open: usize) -> Result<(), String> {
     };
     let page = open
         .checked_sub(1)
-        .and_then(|index| or_own(index, (state.pages)(index)));
+        .and_then(|index| or_own(index, (state.pages)(index)))
+        .or_else(|| (open == 0 && badge()).then(|| or_own(0, None))?);
     let images_on = !NO_IMAGES.load(Ordering::Relaxed);
     let listed = (images_on && state.options.image_enable).then(|| (state.sprites.list)());
     let images = listed.as_ref().map(|all| visible(all, page.as_ref()));

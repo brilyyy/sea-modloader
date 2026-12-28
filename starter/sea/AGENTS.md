@@ -10,7 +10,7 @@ Read before you write:
 ## The loop
 
 1. Make `mods/<id>/main.luau`. For files, put them under their game path in `mods/<id>/replace_cpk/`, or in `mods/<id>/content/` when a script picks them.
-2. Add `"<id>"` to `mods` in `sea.toml`. A new mod, a first `main.luau` and any change to `sea.toml` need a game restart: ask the user for it.
+2. Add `"<id>"` to `mods` in `sea.toml`. A new mod, a first `main.luau`, any change to `sea.toml`, and changes to `ctx.shader` or `ctx.ui` calls need a game restart: ask the user for it.
 3. After that, save. Sea reloads the script within about two seconds while the game runs.
 4. Read the end of `sea.log`. `[<id>] script reloaded` means it runs. `script reload failed:` or `script disabled:` gives the reason; the old version keeps running after a failed reload. Fix it and save again.
 5. Say what the user should see in the game, and ask whether it is there. The log cannot show that.
@@ -30,7 +30,7 @@ return {
 
 - Luau, not Lua 5.1 or sider modules. There is no `print`, `io`, `os.execute` or `loadstring`. Log with `ctx.log`: 100 messages per mod, so not in a loop.
 - `init` may run 5 seconds, a callback 50 ms, and a script may use 32 MiB of memory.
-- Overlay text shows only on the page the player opens with F1, not all the time. Tell the user. A picture (`ctx.overlay.image`) can stay on the screen.
+- Overlay text shows only on the page the player opens with Space, not all the time. While it is open, I J K L reach scripts as Up Left Down Right. Tell the user. A picture (`ctx.overlay.image`) can stay on the screen.
 - `weather = "snow"` also sets winter: the game has snow only then.
 - IDs of teams, tournaments and stadiums differ between game versions and mods. Do not guess them: log `match_info` and read them there, or ask.
 - If two mods change the same thing, the first in `mods` wins.

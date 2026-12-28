@@ -21,11 +21,15 @@
 #![deny(unsafe_op_in_unsafe_fn)]
 
 pub mod abi;
+mod nav;
 mod plugin;
+mod shared;
 
+pub use nav::Nav;
 pub use plugin::{CallId, Error, Event, Host, Image, MatchInfo, Plugin, Score, SoundId};
 #[doc(hidden)]
 pub use plugin::{constructor, entry};
+pub use shared::{Publisher, Shared};
 
 /// Exports the plugin. Takes a function from `&Host` to `Option<impl Plugin>`; `None` refuses to
 /// load. Use it once per DLL.

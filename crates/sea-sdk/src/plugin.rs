@@ -1,7 +1,11 @@
 //! The safe side of the ABI: [`Host`] wraps Sea's function table, and `entry` and `event` turn
 //! the C calls into calls on a [`Plugin`], with panics caught.
 
-use crate::abi::{self, EventRecord, HostRecord, ImageRecord, PluginRecord, Str};
+use crate::{
+    abi::{self, EventRecord, HostRecord, ImageRecord, PluginRecord, Str},
+    nav::Nav,
+    shared::{Publisher, Shared},
+};
 use core::{ffi::c_void, ptr::null, sync::atomic::AtomicPtr};
 use std::{
     any::Any,
@@ -33,6 +37,9 @@ pub struct MatchInfo {
     pub away_kit: Option<u32>,
     pub home_gk_kit: Option<u32>,
     pub away_gk_kit: Option<u32>,
+    /// Grass length (0 long, 1 normal, 2 short) and pitch condition (0 dry, 1 normal, 2 wet).
+    pub grass: Option<u32>,
+    pub pitch: Option<u32>,
 }
 
 impl Default for Image {
@@ -248,6 +255,19 @@ impl Host {
         self.check(|error| unsafe { (self.raw.key)(self.raw.ctx, Str::new(key), on.into(), error) })
     }
 
+    /// Asks for every [`Nav`] key, or stops it.
+    pub fn bind_nav(&self, on: bool) -> Result<(), Error> {
+        Nav::ALL.iter().try_for_each(|nav| self.bind(nav.key(), on))
+    }
+
+    /// While on, and while the overlay shows this mod's page, keys arrive as they are pressed:
+    /// nothing is remapped and the page keys are plain letters. For a box the player types in.
+    /// It came with ABI 1.4.
+    pub fn typing(&self, on: bool) {
+        // SAFETY: the function and context of one record.
+        unsafe { (self.raw.typing)(self.raw.ctx, on.into()) }
+    }
+
     /// The plugin's one repeating [`Event::Timer`], 0.1 s to a day. `None` stops it.
     pub fn timer(&self, every: Option<Duration>) -> Result<(), Error> {
         let seconds = match every {
@@ -363,6 +383,27 @@ impl Host {
         let (kind, json) = (Str::new(kind), Str::new(json));
         // SAFETY: the function and context of one record, borrowed strings.
         self.check(|error| unsafe { (self.raw.game)(self.raw.ctx, kind, json, error) })
+    }
+
+    /// A block of numbers this mod publishes as `<this mod>:<name>`, once per name. It came with
+    /// ABI 1.4.
+    pub fn publish(&self, name: &str) -> Result<Publisher, Error> {
+        self.block(name, true).map(Publisher::new)
+    }
+
+    /// The block `"<mod id>:<name>"`, to read. The publisher may load later, or not at all.
+    pub fn shared(&self, topic: &str) -> Result<Shared, Error> {
+        self.block(topic, false).map(Shared::new)
+    }
+
+    fn block(&self, name: &str, own: bool) -> Result<&'static abi::SharedBlock, Error> {
+        let mut block = null();
+        // SAFETY: the function and context of one record, a borrowed string, a valid output.
+        self.check(|error| unsafe {
+            (self.raw.shared)(self.raw.ctx, Str::new(name), own.into(), &mut block, error)
+        })?;
+        // SAFETY: Sea's block, which is never moved or freed.
+        unsafe { block.as_ref() }.ok_or_else(|| Error("no block".into()))
     }
 
     /// The name of the game build whose signatures Sea verified: a SHA-256, the same for every exe
@@ -572,6 +613,8 @@ fn decode<'a>(
             away_kit: known(abi::AWAY_KIT).then_some(record.away_kit),
             home_gk_kit: known(abi::HOME_GK_KIT).then_some(record.home_gk_kit),
             away_gk_kit: known(abi::AWAY_GK_KIT).then_some(record.away_gk_kit),
+            grass: known(abi::GRASS).then_some(record.grass),
+            pitch: known(abi::PITCH).then_some(record.pitch),
         }),
         abi::SCORE => Event::Score(Score {
             home: known(abi::HOME).then_some(record.home),

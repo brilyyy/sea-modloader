@@ -12,6 +12,7 @@ use crate::{
 use arc_swap::ArcSwap;
 use sea_vfs::Vfs;
 use std::{
+    collections::BTreeSet,
     collections::HashMap,
     fs,
     path::{Path, PathBuf},
@@ -95,6 +96,8 @@ pub(crate) struct Shared {
     pub(crate) roots: OnceLock<Arc<Vfs>>,
     /// The overlay page on screen, 0 for none and `n + 1` for page `n`.
     pub(crate) open_page: OnceLock<fn() -> usize>,
+    /// The mods whose page takes keys as they are.
+    pub(crate) typing: Mutex<BTreeSet<String>>,
 }
 
 impl Shared {
@@ -114,6 +117,12 @@ impl Shared {
     }
 
     /// Whether the overlay shows the page of the mod `id` now.
+    /// Whether the page on screen takes keys as they are.
+    pub(crate) fn typing(&self) -> bool {
+        let typing = self.typing.lock().unwrap();
+        typing.iter().any(|id| self.page_open(id))
+    }
+
     pub(crate) fn page_open(&self, id: &str) -> bool {
         let open = self.open_page.get().map_or(0, |open| open());
         let published = self.published.load();

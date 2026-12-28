@@ -8,6 +8,11 @@
 mod overlay;
 
 #[cfg(windows)]
+#[path = "../src/hlsl.rs"]
+#[allow(dead_code)]
+mod hlsl;
+
+#[cfg(windows)]
 #[path = "../src/pad.rs"]
 #[allow(dead_code)]
 mod pad;
@@ -613,14 +618,14 @@ mod app {
         main.save("images.bmp")?;
         main.frame(true)?;
         check(main.shows_images()?, "images through Present1")?;
-        present::toggle(2);
+        present::turn(crate::overlay::Turn::Cycle, 2);
         check(
             main.until(false, || main.shows_panel())?,
             "Present draws page 1",
         )?;
         main.save("overlay.bmp")?;
         check(main.shows_images()?, "images stay with the panel open")?;
-        present::toggle(2);
+        present::turn(crate::overlay::Turn::Cycle, 2);
         let first = shot()?.0;
         // Another text, so other pixels, and the panel never disappears on the way.
         let changed = || Ok(main.shows_panel()? && shot()?.0 != first);
@@ -661,7 +666,7 @@ mod app {
             }
             Err(e) => say(&format!("skipped MSAA: {e}")),
         }
-        present::toggle(2);
+        present::turn(crate::overlay::Turn::Cycle, 2);
         main.frame(false)?;
         check(!main.shows_panel()?, "closed again")?;
         any.store(false, Ordering::Release);
@@ -669,13 +674,13 @@ mod app {
         main.frame(false)?;
         check(!main.shows_images()?, "removed images are gone")?;
         NO_PAGES.store(true, Ordering::Relaxed);
-        present::toggle(0);
+        present::turn(crate::overlay::Turn::Cycle, 0);
         check(
             main.until(false, || Ok(main.shows_panel()? && main.shows_logo()?))?,
             "Sea's own page",
         )?;
         main.save("own.bmp")?;
-        present::toggle(0);
+        present::turn(crate::overlay::Turn::Cycle, 0);
         main.frame(false)?;
         check(!main.shows_panel()?, "own page closed")?;
         main.frame(false)?;

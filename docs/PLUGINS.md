@@ -118,6 +118,8 @@ Hooks and memory writes are not dropped.
 | `overlay(Some(text))` | `ctx.overlay.text` |
 | `bind("F6", on)` | `ctx.key` |
 | `page_open()` | `ctx.overlay.is_open` |
+| `bind_nav(on)` | binds the standard keys, one for each `Nav` |
+| `typing(on)` | none: plugins only |
 | `image("content/a.png", Some(Image { .. }))` | `ctx.overlay.image`, `None` removes; `Image::enable = false` hides without removing |
 | `timer(Some(period))` | one repeating timer per plugin, 0.1 s to a day |
 | `emit(name, json, keep)` | `ctx.emit` |
@@ -131,6 +133,7 @@ Hooks and memory writes are not dropped.
 | `game_rule(json)` | [`ctx.game.rule`](SCRIPTING.md#game-rules): `{"when": {..}, "set": {..}}`, without `set` the rule goes |
 | `camera(json)`, `uniform(json)` | [`ctx.game.camera`](SCRIPTING.md#camera), [`ctx.game.uniform`](SCRIPTING.md#sleeve-badges-and-the-armband): the table, or `null` |
 | `video(json)` | [`ctx.game.video`](SCRIPTING.md#competition-videos): `{"when": {..}, "path": "movie/a.usm"}`, without `path` the rule goes |
+| `publish(name)`, `shared("mod:name")` | [shared values](#shared-values), plugins only |
 
 In an object, `null` means the same as a missing key. A plugin keeps its saved values in `sea/data/plugin/<id>.toml`.
 A script of the same mod keeps its own values in `sea/data/<id>.toml`. The two run on two threads, so they never write the same file.
@@ -154,6 +157,8 @@ fn evening(host: &Host) -> Result<(), Error> {
 if this mod were not there. So it leaves out this mod's rules, mounts and `replace_cpk/` folder. `None` means the game's own file.
 This is the same lookup the game uses. A plugin can build its file from another mod's file (a stadium pack, for example),
 and then `rewrite` the path to it. Another mod may change the answer a moment after the same event. If that matters, ask again on a timer.
+
+To move on your page, bind the standard keys with `host.bind_nav(true)` and read them with `Nav::from_key(name)`: `Up`, `Down`, `Left`, `Right`, `PageUp`, `PageDown`, `Off` and `On`. Which physical key gives each is the player's choice ([keys of an open page](SCRIPTING.md#keys-of-an-open-page)); by default I, K, J, L, Y, H, N and M. Keys of your own are bound with `host.bind`. For a box the player types in, call `host.typing(true)`: while your page is open, every key then arrives as it is pressed. Turn it off when the box closes. `Nav` and `typing` came with `sea-sdk` 0.2.0.
 
 `page_open`, `image`, `served`, and the `stage`, `season`, `time` and `weather` fields of `MatchInfo` came with ABI 1.1 (Sea 0.17.0).
 A plugin built with ABI 1.1 is refused by an older Sea.
@@ -198,6 +203,34 @@ impl Plugin for Nets {
 plugin's. Its overlay text hides the plugin's. Its game rule, video, camera factor or uniform key wins over the plugin's.
 Both still get their keys. Between mods, the order of `mods` decides, as before. All rules still come before all mounts.
 
+## Shared values
+
+Messages run on the plugin thread. A detour runs on a game thread and cannot use them. For that, a plugin publishes a block of up to
+31 numbers (`f32`), and any plugin reads it, also from a detour, without a lock. They came with ABI 1.4 (Sea 0.22.0).
+
+```rust,no_run
+use sea_sdk::{Error, Host, Publisher, Shared};
+
+fn blocks(host: &Host) -> Result<(), Error> {
+    // In the mod that knows: the block `<this mod>:env`, one writer.
+    let mut out: Publisher = host.publish("env")?;
+    out.set(&[2.5, f32::NAN]); // `NaN`: not set
+
+    // In any mod: the publisher may load later, or not at all.
+    let air: Shared = host.shared("environment:env")?;
+    // What is not published is your own mod's setting.
+    let [wind_x, wind_z] = air.get_or([0.0, 0.0]);
+    Ok(())
+}
+# fn main() {}
+```
+
+- One `set` is seen whole or not at all. `get` gives `None` before the first one.
+- A block stays for as long as the game runs, also with its last values when the publisher stops. `version()` shows whether it still changes.
+- `set` takes effect at once, also in a plugin that is refused afterwards.
+- A name is published once. There are at most 256 blocks.
+- What each place means is the publisher's promise; new places go only at the end. [`environment`](../plugins/environment/README.md) publishes the weather.
+
 ## Memory services (`unsafe`)
 
 | `Host` | |
@@ -230,5 +263,5 @@ Everything. In particular:
 ## ABI
 
 `sea_sdk::abi` is the whole contract. It holds `repr(C)` records that start with their size. New fields come only
-at the end. A plugin has one export, `sea_plugin`. The version is 1.3. A plugin keeps working with a newer Sea of the
+at the end. A plugin has one export, `sea_plugin`. The version is 1.4. A plugin built with `sea-sdk` 0.2.0 has ABI 1.4, and an older Sea refuses it. A plugin keeps working with a newer Sea of the
 same major version. There is no C header yet.

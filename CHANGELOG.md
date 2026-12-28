@@ -2,6 +2,36 @@
 
 What changed in each version of Sea, newest first. All of these are previews.
 
+## 0.22.0 (2026-12-29)
+
+Native plugins can share values that hooks read, a new plugin publishes the weather, and the overlay has new keys.
+
+### New
+
+- [Shared values](docs/PLUGINS.md#shared-values) for plugins (plugin ABI 1.4, `sea-sdk` 0.2.0): one plugin publishes numbers, others read them, also from a hook.
+- The plugin [environment](plugins/environment/README.md) publishes wind, temperature, air density, wetness and more, as shared values and as a message for scripts.
+- `match_info` has `grass` and `pitch`: the grass length and pitch condition of the match, for scripts and plugins.
+- A small bar with the logo and `Sea 0.22.0` shows from the start of the game until the first kickoff, when a script or plugin is active.
+- `[sea.overlay] prev`, `next` and `remap` in `sea.toml`, and the standard keys `Nav` with `Host::bind_nav` and `Host::typing` in `sea-sdk`.
+
+### Changed
+
+- **The overlay keys.** Space opens and closes the overlay (before: F1 went through the pages), U and O change the page, and while a page is open I J K L move instead of the arrows; Y H are PageUp and PageDown, N is Minus and M is Home. A `sea.toml` with `key = "F1"` keeps F1 for opening; [the old keys](docs/SCRIPTING.md#keys-of-an-open-page) can all be set back.
+
+## 0.21.0 (2026-12-28)
+
+Mods can change individual shaders in the same pack and adjust menu layouts. Restart the game after either change.
+
+### New
+
+- [`ctx.ui.move` and `ctx.ui.scale`](docs/SCRIPTING.md#changing-a-menu-layout) adjust existing menu objects. Use `sea-ui list` to find targets.
+- [`ctx.shader`](docs/SCRIPTING.md#replacing-a-shader) replaces a vertex or pixel shader with a compiled `.cso` file or `.hlsl` source. Sea compiles the source at startup and caches the result.
+- `sea-shader` lists the game's shaders, extracts one by name, checks a replacement or writes an HLSL starting point to a new file with `skeleton`.
+
+### Changed
+
+- Sea keeps its shader packs in `sea/cache/.shaders/`. Menu edits go in `sea/cache/.ui/`. The first folder of a mod id can no longer be `.shaders` or `.ui`.
+
 ## 0.20.0 (2026-12-27)
 
 Overlay appearance can be tuned, and images can be hidden without removing them.

@@ -7,12 +7,8 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use windows::{
-    Win32::Graphics::{
-        Direct3D::{Fxc::D3DCompile, ID3DBlob, *},
-        Direct3D11::*,
-        Dxgi::Common::*,
-    },
-    core::{Interface, PCSTR, s},
+    Win32::Graphics::{Direct3D::*, Direct3D11::*, Dxgi::Common::*},
+    core::Interface,
 };
 
 /// The whole viewport is the image: its rectangle needs no vertex or constant buffer.
@@ -51,35 +47,9 @@ pub(super) fn held() -> bool {
 /// thread.
 pub(super) fn compile(opacity: f32) -> Result<(), String> {
     let source = HLSL.replace("OPACITY", &format!("{opacity:.6}f"));
-    let shader = |entry: PCSTR, target: PCSTR| -> Result<Vec<u8>, String> {
-        let mut code: Option<ID3DBlob> = None;
-        // SAFETY: the source and its length, constant strings and one output.
-        unsafe {
-            D3DCompile(
-                source.as_ptr().cast(),
-                source.len(),
-                None,
-                None,
-                None,
-                entry,
-                target,
-                0,
-                0,
-                &mut code,
-                None,
-            )
-        }
-        .map_err(|e| format!("shader: {e}"))?;
-        let code = code.ok_or("no shader")?;
-        // SAFETY: the blob's own buffer, copied before it is released.
-        Ok(unsafe {
-            std::slice::from_raw_parts(code.GetBufferPointer().cast(), code.GetBufferSize())
-        }
-        .to_vec())
-    };
     let code = Shaders {
-        vertex: shader(s!("vs"), s!("vs_4_0"))?,
-        pixel: shader(s!("ps"), s!("ps_4_0"))?,
+        vertex: crate::hlsl::compile(source.as_bytes(), None, c"vs", c"vs_4_0")?.0,
+        pixel: crate::hlsl::compile(source.as_bytes(), None, c"ps", c"ps_4_0")?.0,
     };
     let _ = CODE.set(code);
     Ok(())

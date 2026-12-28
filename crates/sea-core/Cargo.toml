@@ -11,6 +11,9 @@ name = "sea"
 crate-type = ["cdylib"]
 
 [dependencies]
+sea-ui = { path = "../sea-ui" }
+sha2 = "0.10"
+sea-shader = { path = "../sea-shader" }
 sea-script = { path = "../sea-script" }
 sea-sdk = { path = "../sea-sdk" }
 sea-vfs = { path = "../sea-vfs" }

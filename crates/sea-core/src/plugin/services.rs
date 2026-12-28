@@ -4,11 +4,12 @@
 use super::Context;
 use crate::patch::{hook, memory, pattern, relocate::PATCH};
 use sea_script::Placement;
-use sea_sdk::abi::{self, HostRecord, ImageRecord, Str};
+use sea_sdk::abi::{self, HostRecord, ImageRecord, SharedBlock, Str};
 use std::{
+    collections::BTreeMap,
     ffi::c_void,
     panic::{AssertUnwindSafe, catch_unwind},
-    sync::atomic::AtomicPtr,
+    sync::{Mutex, PoisonError, atomic::AtomicPtr},
     thread,
 };
 
@@ -49,6 +50,8 @@ pub fn host_record(context: &mut Context) -> HostRecord {
         store_get,
         store_set,
         game,
+        shared,
+        typing,
     }
 }
 
@@ -182,6 +185,13 @@ unsafe extern "C" fn page_open(ctx: *mut c_void) -> u32 {
     };
     let open = catch_unwind(AssertUnwindSafe(|| context.native.page_open()));
     open.unwrap_or(false).into()
+}
+
+unsafe extern "C" fn typing(ctx: *mut c_void, on: u32) {
+    // SAFETY: the host record's context.
+    if let Some(context) = unsafe { context(ctx) } {
+        let _ = catch_unwind(AssertUnwindSafe(|| context.native.typing(on != 0)));
+    }
 }
 
 unsafe extern "C" fn image(
@@ -320,6 +330,44 @@ unsafe extern "C" fn store_set(ctx: *mut c_void, key: Str, json: Str, error: *mu
 unsafe extern "C" fn game(ctx: *mut c_void, kind: Str, json: Str, error: *mut Str) -> u32 {
     // SAFETY: as above.
     unsafe { service(ctx, error, |c| c.native.game(kind.get(), json.get())) }
+}
+
+/// How many shared blocks there can be, all plugins together.
+const BLOCKS: usize = 256;
+
+/// Each block by its full name, and whether its writer was handed out. Blocks are leaked: plugins
+/// keep them for the life of the process.
+static SHARED: Mutex<BTreeMap<String, (&SharedBlock, bool)>> = Mutex::new(BTreeMap::new());
+
+fn block(name: String, own: bool) -> Result<&'static SharedBlock, String> {
+    let mut all = SHARED.lock().unwrap_or_else(PoisonError::into_inner);
+    if !all.contains_key(&name) && all.len() >= BLOCKS {
+        return Err("too many shared blocks".into());
+    }
+    let (block, written) = all
+        .entry(name)
+        .or_insert_with(|| (Box::leak(Box::default()), false));
+    if own && std::mem::replace(written, true) {
+        return Err("this block is published already".into());
+    }
+    Ok(*block)
+}
+
+unsafe extern "C" fn shared(
+    ctx: *mut c_void,
+    name: Str,
+    own: u32,
+    out: *mut *const SharedBlock,
+    error: *mut Str,
+) -> u32 {
+    // SAFETY: as above, and a valid block output.
+    unsafe {
+        service(ctx, error, |c| {
+            let own = own != 0;
+            out.write(block(c.native.block_name(name.get(), own)?, own)?);
+            Ok(())
+        })
+    }
 }
 
 fn parse(text: &str) -> Result<pattern::Pattern, String> {

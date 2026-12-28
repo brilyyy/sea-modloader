@@ -236,6 +236,18 @@ pub struct Native {
 
 impl Native {
     /// Same limit of 100 lines as a script has.
+    /// The full name of a shared block: `<this mod>:<name>` for one it writes, else the topic as
+    /// given.
+    pub fn block_name(&self, name: &str, own: bool) -> Result<String, String> {
+        if own {
+            messages::check_name(name)?;
+            Ok(format!("{}:{name}", self.id))
+        } else {
+            messages::check_topic(name)?;
+            Ok(name.into())
+        }
+    }
+
     pub fn log(&self, message: &str) {
         (self.log)(message);
     }
@@ -284,6 +296,16 @@ impl Native {
     /// Whether the overlay shows this mod's page now.
     pub fn page_open(&self) -> bool {
         self.shared.page_open(&self.id)
+    }
+
+    /// While on, and this mod's page is open, keys are not remapped.
+    pub fn typing(&self, on: bool) {
+        let mut typing = self.shared.typing.lock().unwrap();
+        if on {
+            typing.insert(self.id.clone());
+        } else {
+            typing.remove(&self.id);
+        }
     }
 
     /// The file the game would get for `path` if this mod were not there: see

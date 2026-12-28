@@ -52,6 +52,8 @@ pub struct Snapshot {
     pub stadium: u32,
     /// Time, weather and season of S, then the weather variant.
     pub conditions: [u32; 4],
+    /// Grass length and pitch condition of S.
+    pub ground: [u32; 2],
     /// The uniform keys: home, away, then the two goalkeepers.
     pub kits: [u32; 4],
     pub mode: Option<Mode>,
@@ -125,6 +127,9 @@ impl Tracker {
                         _ => named(&["fine", "rain", "snow"], weather),
                     }
                     .filter(|_| known),
+                    // 3 is "random" and up is unset.
+                    grass: Some(s.ground[0]).filter(|&v| known && v < 3),
+                    pitch: Some(s.ground[1]).filter(|&v| known && v < 3),
                     // The reset values of the schedule fields.
                     leg: Some(s.leg).filter(|&leg| leg != 3),
                     stage: Some(s.stage).filter(|&stage| stage != record::NO_STAGE),
@@ -213,6 +218,7 @@ mod tests {
             leg: 3,
             stage: record::NO_STAGE,
             conditions: [u32::MAX; 4],
+            ground: [u32::MAX; 2],
             kits: RESET_KITS,
             ..Snapshot::default()
         }

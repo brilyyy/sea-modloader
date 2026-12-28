@@ -32,6 +32,7 @@ pub use shared::{Keys, Page, REPLACE_FOLDERS};
 pub use ui::key_code;
 pub use uniform::Uniform;
 pub use video::Fixture;
+pub use vm::UiEdit;
 
 // What the tests in this crate take from `super::*`.
 #[cfg(test)]

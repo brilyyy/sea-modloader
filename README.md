@@ -39,7 +39,7 @@ Scripts run in a sandbox. If one fails, Sea stops that script and the game goes 
 
 1. Close the game. Unzip the [download](https://github.com/brilyyy/sea-modloader/releases) next to `FL_2027.exe`.
 2. Open that folder in File Explorer, type `cmd` in the address bar and press Enter. Run `sea-patcher.exe install`. It keeps a copy of the original exe.
-3. Start the game and press **F1**. You see the Sea logo.
+3. Start the game and press **Space**. You see the Sea logo.
 
 Sea works with one build of the game. [The guide](docs/GUIDE.md#install) says which one, and how to remove Sea.
 
@@ -53,7 +53,7 @@ return {
         -- Team 101 plays its home matches at night, in the snow.
         ctx.game.rule({ home = 101 }, { time = "night", weather = "snow" })
 
-        -- F1 shows the score.
+        -- Space shows the score.
         ctx.on("score", function(s)
             ctx.overlay.text(if s.home then `{s.home} - {s.away}` else nil)
         end)

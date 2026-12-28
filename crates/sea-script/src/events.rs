@@ -21,6 +21,9 @@ pub struct MatchInfo {
     pub season: Option<&'static str>,
     pub time: Option<&'static str>,
     pub weather: Option<&'static str>,
+    /// Grass length (0 long, 1 normal, 2 short) and pitch condition (0 dry, 1 normal, 2 wet).
+    pub grass: Option<u32>,
+    pub pitch: Option<u32>,
     /// Kit numbers from 1.
     pub home_kit: Option<u32>,
     pub away_kit: Option<u32>,

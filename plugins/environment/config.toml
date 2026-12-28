@@ -1,0 +1,18 @@
+# Settings of environment. Read when the game starts.
+# Each line: "auto" (the plugin makes the value), a number (always this value), or delete the line
+# (nothing is published, and the other mods use their own settings).
+
+wind = "auto"         # m/s, the most it blows; a number sets that maximum, 0 is no wind
+temperature = "auto"  # degrees C
+humidity = "auto"     # percent
+pressure = "auto"     # hPa, from the altitude
+air_density = "auto"  # kg/m3, from pressure and temperature
+wetness = "auto"      # of the pitch, 0 to 1
+cloud = "auto"        # cloud cover, 0 to 1
+seed = "auto"         # a new number each match, for mods that use chance
+
+overlay = false       # true: show the values in the overlay
+
+# Metres above the sea, by stadium id (the id is in sea.log). Stadiums not listed count as 0.
+[altitude]
+# 12 = 2240

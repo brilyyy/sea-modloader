@@ -28,6 +28,8 @@ export const GROUPS: Group[] = [
   ] },
   { name: 'Game files', pages: [
     { path: `${s}/replacing-a-file`, name: 'Replacing a file', parts: [`${S}#replacing-a-file`], about: 'Give the game your file for one of its paths.', demo: ['files', 'one'] },
+    { path: `${s}/changing-a-menu-layout`, name: 'Changing a menu layout', parts: [`${S}#changing-a-menu-layout`], about: 'Find a menu object and move or scale it when the game starts.' },
+    { path: `${s}/replacing-a-shader`, name: 'Replacing a shader', parts: [`${S}#replacing-a-shader`], about: 'Find a shader by name and replace it when the game starts.' },
     { path: `${s}/mounting-a-folder`, name: 'Mounting a folder', parts: [`${S}#mounting-a-folder`], about: 'Give the game a whole folder, for example one for each team.', demo: ['files', 'two'] },
     { path: `${s}/made-files`, name: 'Files made by the script', parts: [`${S}#files-made-by-the-script`], about: 'Build a file in the script, or change one that another mod brings.' },
   ] },
@@ -58,6 +60,7 @@ export const GROUPS: Group[] = [
   { name: 'Ecosystem', pages: [
     { path: '/docs/ecosystem', name: 'Mod ecosystem', parts: ['docs/ECOSYSTEM.md'], about: 'Plugins and mods made for Sea, and how to add yours.' },
     { path: `${p}/skip-intro`, name: 'skip-intro', parts: ['plugins/skip-intro/README.md'], about: 'Goes straight past logos, opening movie and title screen. The plugin that comes with Sea.', demo: ['plugins', 'intro'] },
+    { path: `${p}/environment`, name: 'environment', parts: ['plugins/environment/README.md'], about: 'Publishes wind, temperature, rain and more for other mods.' },
     { path: `${p}/sdk-changelog`, name: 'SDK changelog', parts: ['crates/sea-sdk/CHANGELOG.md'], about: 'What changed in each version of sea-sdk.' },
   ] },
   { name: 'Inside Sea', pages: [

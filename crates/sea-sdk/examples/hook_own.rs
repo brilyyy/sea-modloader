@@ -103,8 +103,21 @@ fn start(host: &Host) -> Result<(), Error> {
         host.log(&format!("image: {e}"));
     }
     parity(host)?;
+    shared(host)?;
     host.bind("F7", true)?;
     host.timer(Some(std::time::Duration::from_millis(100)))
+}
+
+/// What ABI 1.4 added.
+fn shared(host: &Host) -> Result<(), Error> {
+    let numbers = host.shared("hooker:numbers")?;
+    let mut out = host.publish("numbers")?;
+    out.set(&[1.5]);
+    host.log(&format!("shared {:?}", numbers.get_or([0.0, 2.5])));
+    if let Err(e) = host.publish("numbers") {
+        host.log(&format!("publish: {e}"));
+    }
+    Ok(())
 }
 
 /// What ABI 1.2 added; the answers that are events are logged in `event`.

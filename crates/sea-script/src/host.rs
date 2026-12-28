@@ -13,7 +13,7 @@ use crate::{
     shared::{Keys, Page, Part, Shared, Slot, add_key},
     uniform::{self, Uniform},
     video::Fixture,
-    vm::{Logger, Script, Stamps, Vm},
+    vm::{Logger, Script, Stamps, UiEdit, Vm},
 };
 use arc_swap::ArcSwap;
 use sea_vfs::Vfs;
@@ -43,6 +43,8 @@ pub(crate) enum Message {
 
 /// The running scripts and plugins of all mods. Dropping it stops their threads.
 pub struct Host {
+    menus: Vec<(String, UiEdit)>,
+    shaders: Vec<(String, String, PathBuf)>,
     /// Shared only so that the bus can hold a weak end, to wake the worker.
     pub(crate) tx: Option<Arc<SyncSender<Message>>>,
     pub(crate) latest: Arc<Mutex<Option<MatchInfo>>>,
@@ -137,13 +139,29 @@ impl Host {
                     next_report: Instant::now(),
                 };
                 worker.load_all();
-                if ready_tx.send(()).is_ok() {
+                let mut menus = Vec::new();
+                let mut shaders = Vec::new();
+                for script in &worker.scripts {
+                    if let Some(vm) = &script.vm {
+                        menus.extend(
+                            vm.menus
+                                .iter()
+                                .map(|edit| (script.id.clone(), edit.clone())),
+                        );
+                        for (name, path) in &vm.shaders {
+                            shaders.push((script.id.clone(), name.clone(), path.clone()));
+                        }
+                    }
+                }
+                if ready_tx.send((menus, shaders)).is_ok() {
                     worker.run(&inbox, poll);
                 }
             })
             .map_err(|e| e.to_string())?;
-        ready_rx.recv().map_err(|e| e.to_string())?;
+        let (menus, shaders) = ready_rx.recv().map_err(|e| e.to_string())?;
         Ok(Some(Self {
+            menus,
+            shaders,
             tx: Some(tx),
             worker: Some(worker),
             dropped,
@@ -196,6 +214,16 @@ impl Host {
         }
     }
 
+    /// Menu edits in mod and call order at start.
+    pub fn menus(&self) -> &[(String, UiEdit)] {
+        &self.menus
+    }
+
+    /// Mod id, full shader name and compiled file, in mod order at start.
+    pub fn shaders(&self) -> &[(String, String, PathBuf)] {
+        &self.shaders
+    }
+
     /// The files scripts put in place of a game path, best first, each with the call that did it.
     /// No script lock. A mount reads the disk the first time it is asked for a folder, under no
     /// more than a short read lock of its own.
@@ -212,6 +240,11 @@ impl Host {
     /// The first call counts.
     pub fn set_open_page(&self, open: fn() -> usize) {
         let _ = self.shared.open_page.set(open);
+    }
+
+    /// Whether the page on screen asked for its keys as they are pressed: see [`Native::typing`].
+    pub fn typing(&self) -> bool {
+        self.shared.typing()
     }
 
     /// Notices files and folders added, removed or renamed in the folders mounted now. Reads the
@@ -332,6 +365,7 @@ fn new_shared(mods: &[(String, PathBuf)], plugins: bool) -> Shared {
         uniform: AtomicU32::new(0),
         roots: OnceLock::new(),
         open_page: OnceLock::new(),
+        typing: Default::default(),
     }
 }
 
@@ -531,7 +565,37 @@ impl Worker {
             }
             script.stamps = stamps;
             match script.load(&self.log) {
-                Ok(vm) => {
+                Ok(mut vm) => {
+                    let initial = script
+                        .vm
+                        .as_mut()
+                        .map(|old| std::mem::take(&mut old.shaders))
+                        .unwrap_or_default();
+                    if vm.shaders != initial {
+                        (self.log)(&format!(
+                            "[{}] shaders change at the next start of the game",
+                            script.id
+                        ));
+                    }
+                    vm.shaders = initial;
+                    let menus = script
+                        .vm
+                        .as_mut()
+                        .map(|old| std::mem::take(&mut old.menus))
+                        .unwrap_or_default();
+                    let same = vm
+                        .menus
+                        .iter()
+                        .zip(&menus)
+                        .take_while(|(a, b)| a == b)
+                        .count();
+                    if let Some(edit) = vm.menus.get(same).or_else(|| menus.get(same)) {
+                        (self.log)(&format!(
+                            "[{}] {}: menu edits change at the next start of the game",
+                            script.id, edit.file
+                        ));
+                    }
+                    vm.menus = menus;
                     // Before publishing, so rules that depend on the match never vanish.
                     if let Some(info) = self.current {
                         vm.match_info(info, || {});

@@ -4,10 +4,14 @@
 //! a larger record and refuses a smaller one. A change that breaks this raises [`MAJOR`].
 //! Strings are UTF-8, not terminated, and borrowed for the call unless said otherwise.
 
-use core::{ffi::c_void, mem::size_of, sync::atomic::AtomicPtr};
+use core::{
+    ffi::c_void,
+    mem::size_of,
+    sync::atomic::{AtomicPtr, AtomicU32},
+};
 
 pub const MAJOR: u16 = 1;
-pub const MINOR: u16 = 3;
+pub const MINOR: u16 = 4;
 /// Major in the high half.
 pub const VERSION: u32 = (MAJOR as u32) << 16 | MINOR as u32;
 
@@ -43,6 +47,8 @@ pub const AWAY_GK_KIT: u32 = 512;
 pub const HOME_PENALTIES: u32 = 1024;
 pub const AWAY_PENALTIES: u32 = 2048;
 pub const MINUTE: u32 = 4096;
+pub const GRASS: u32 = 8192;
+pub const PITCH: u32 = 16384;
 
 /// The names behind [`EventRecord::season`], `time` and `weather`: 0 is unknown, `n + 1` is `n`.
 pub const SEASONS: [&str; 2] = ["summer", "winter"];
@@ -68,6 +74,34 @@ pub const IMAGE_WIDTH: u32 = 1;
 pub const IMAGE_PAGE: u32 = 2;
 /// The image is hidden while its slot in the placement stays. A new flag; old plugins leave it 0.
 pub const IMAGE_DISABLE: u32 = 4;
+
+/// How many numbers one [`SharedBlock`] holds.
+pub const SHARED_VALUES: usize = 31;
+
+/// Numbers one plugin publishes for the others, for [`HostRecord::shared`]. A seqlock: `seq` is 0
+/// before the first write and odd during one; `data` are `f32` bits, `NaN` for "not set". It never
+/// moves and is never freed.
+#[repr(C)]
+#[derive(Debug)]
+pub struct SharedBlock {
+    pub seq: AtomicU32,
+    pub data: [AtomicU32; SHARED_VALUES],
+}
+
+impl SharedBlock {
+    pub const fn new() -> Self {
+        Self {
+            seq: AtomicU32::new(0),
+            data: [const { AtomicU32::new(0) }; SHARED_VALUES],
+        }
+    }
+}
+
+impl Default for SharedBlock {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 /// Where an image shows, for [`HostRecord::image`].
 #[repr(C)]
@@ -222,6 +256,18 @@ pub struct HostRecord {
         unsafe extern "C" fn(ctx: *mut c_void, key: Str, json: Str, error: *mut Str) -> u32,
     /// `kind` is `rule`, `camera`, `uniform` or `video`.
     pub game: unsafe extern "C" fn(ctx: *mut c_void, kind: Str, json: Str, error: *mut Str) -> u32,
+    // Since 1.4.
+    /// Sets `block`, valid for the life of the process. With `own`, `name` is a name of this mod and
+    /// the block may be written; else it is `<mod id>:<name>` and is only read.
+    pub shared: unsafe extern "C" fn(
+        ctx: *mut c_void,
+        name: Str,
+        own: u32,
+        block: *mut *const SharedBlock,
+        error: *mut Str,
+    ) -> u32,
+    /// Since 1.4. Whether the keys of this mod's page arrive unchanged, for typing.
+    pub typing: unsafe extern "C" fn(ctx: *mut c_void, on: u32),
 }
 
 #[repr(C)]
@@ -263,6 +309,10 @@ pub struct EventRecord {
     pub away_penalties: u32,
     pub period: u32,
     pub minute: u32,
+    // Since 1.4.
+    /// Of a [`MATCH_INFO`], 0 to 2, read with [`GRASS`] and [`PITCH`].
+    pub grass: u32,
+    pub pitch: u32,
 }
 
 impl EventRecord {
@@ -295,6 +345,8 @@ impl EventRecord {
             away_penalties: 0,
             period: 0,
             minute: 0,
+            grass: 0,
+            pitch: 0,
         }
     }
 }

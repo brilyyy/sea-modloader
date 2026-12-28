@@ -8,6 +8,7 @@ use super::{
     record::{current, read},
     state::{State, update},
 };
+use crate::overlay::present;
 use crate::{cpk::prepare, patch::memory};
 use sea_script::Score;
 use std::{
@@ -51,6 +52,7 @@ pub fn start(base: usize, log: &File, probe: bool) -> io::Result<()> {
     thread::Builder::new()
         .name("sea-state".into())
         .spawn(|| guarded(poll))?;
+    present::set_badge(true);
     Ok(())
 }
 
@@ -115,9 +117,14 @@ fn poll() {
         refresh_kits();
         // Asked every time: a reload may subscribe later.
         let host = prepare::host().filter(|host| host.listens_score());
-        if (probe || host.is_some())
+        let badge = present::badge();
+        if (probe || badge || host.is_some())
             && let Some(state) = sample(base, &mut dropped)
         {
+            // A minute is only there while a period is being played.
+            if badge && state.score().is_some_and(|score| score.minute.is_some()) {
+                present::set_badge(false);
+            }
             if let Some(host) = host
                 && let Some(next) = update(&mut score, &state)
             {

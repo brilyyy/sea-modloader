@@ -17,6 +17,7 @@ use crate::{
     video::Videos,
 };
 use mlua::{Function, Lua, Table, Value, VmState, chunk::ChunkMode};
+use sea_ui::Action;
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
@@ -308,8 +309,85 @@ pub(crate) fn target_path(folder: &Path, target: &str) -> mlua::Result<PathBuf> 
     Ok(path)
 }
 
+#[derive(Clone, PartialEq)]
+pub struct UiEdit {
+    pub file: String,
+    pub target: String,
+    pub action: Action,
+}
+
+fn menu_path(file: &str) -> Option<String> {
+    let file = sea_vfs::normalize(file)?;
+    let (lang, path) = file.split_once("/menu/")?;
+    let language = lang.len() == 3 && lang.bytes().all(|b| b.is_ascii_lowercase());
+    ((lang == "common" || language)
+        && file.len() < 512
+        && !file.chars().any(char::is_control)
+        && path
+            .rsplit('/')
+            .next()?
+            .strip_suffix(".bin")
+            .is_some_and(|s| !s.is_empty()))
+    .then_some(file)
+}
+
+fn menu_edit(
+    edits: &mut Vec<UiEdit>,
+    scale: bool,
+    (file, target, x, y): (String, String, Value, Value),
+) -> mlua::Result<()> {
+    let file = menu_path(&file).ok_or_else(|| {
+        mlua::Error::runtime(format!(
+            "{file:?}: expected common/menu/...bin or <lang>/menu/...bin"
+        ))
+    })?;
+    let error = |why: &str| mlua::Error::runtime(format!("{file}: {target:?}: {why}"));
+    // Each of the three menu names occupies at most 4096 bytes including its terminator.
+    if target.len() > 3 * 4096 || target.chars().any(char::is_control) {
+        return Err(error("invalid menu target"));
+    }
+    let number = |v| match v {
+        Value::Integer(n) => Ok(n as f64),
+        Value::Number(n) => Ok(n),
+        _ => Err(error("expected two numbers or nil")),
+    };
+    let action = if x.is_nil() && y.is_nil() {
+        None
+    } else {
+        let (x, y) = (number(x)?, number(y)?);
+        let action = if scale {
+            Action::Scale(x, y)
+        } else {
+            Action::Move(x, y)
+        };
+        if !action.valid() {
+            return Err(error("menu edit out of range"));
+        }
+        Some(action)
+    };
+    // Keep call order even when two spellings select the same object.
+    if let Some(i) = edits.iter().position(|e| {
+        e.file == file && e.target == target && matches!(e.action, Action::Scale(..)) == scale
+    }) {
+        edits.remove(i);
+    }
+    if let Some(action) = action {
+        if edits.len() >= 1024 {
+            return Err(error("menu edit limit reached (1024)"));
+        }
+        edits.push(UiEdit {
+            file,
+            target,
+            action,
+        });
+    }
+    Ok(())
+}
+
 /// A loaded script: its Luau state and everything it has registered or set.
 pub(crate) struct Vm {
+    pub(crate) menus: Vec<UiEdit>,
+    pub(crate) shaders: HashMap<String, PathBuf>,
     pub(crate) lua: Lua,
     pub(crate) budget: Rc<Budget>,
     pub(crate) on_file: Vec<Function>,
@@ -394,6 +472,8 @@ impl Vm {
 
         Ok(Self {
             lua,
+            menus: vec![],
+            shaders: HashMap::new(),
             budget,
             on_file: Vec::new(),
             on_match: Vec::new(),
@@ -454,14 +534,65 @@ impl Vm {
         mixer: Arc<Mixer>,
         host: Hooks,
     ) -> mlua::Result<()> {
-        let ctx = self.context(folder, config, mixer, host)?;
+        let ctx = self.context(folder.clone(), config, mixer, host)?;
         let mut on_file = Vec::new();
         let mut on_match = Vec::new();
         let mut on_score = Vec::new();
         let mut listeners: HashMap<String, Vec<Function>> = HashMap::new();
         let mut exposed = HashMap::new();
         let settings = self.settings.clone();
+        let mut shaders = HashMap::new();
+        let menus = RefCell::new(Vec::<UiEdit>::new());
         self.lua.scope(|scope| {
+            let ui = self.lua.create_table()?;
+            for (name, scale) in [("move", false), ("scale", true)] {
+                let menus = &menus;
+                ui.set(
+                    name,
+                    scope.create_function(move |_, args| {
+                        menu_edit(&mut menus.borrow_mut(), scale, args)
+                    })?,
+                )?;
+            }
+            ctx.set("ui", ui)?;
+            ctx.set(
+                "shader",
+                scope.create_function_mut(|_, (name, file): (String, Option<String>)| {
+                    let valid = name.split_once('/').is_some_and(|(pack, half)| {
+                        !pack.is_empty()
+                            && pack.len() <= 255
+                            && !half.contains('/')
+                            && half.rsplit_once('.').is_some_and(|(shader, stage)| {
+                                !shader.is_empty()
+                                    && shader.len() < 255
+                                    && matches!(stage, "vs" | "ps")
+                            })
+                    });
+                    if !valid || name.contains('\\') || name.chars().any(char::is_control) {
+                        return Err(mlua::Error::runtime(
+                            "expected pack/shader.vs or pack/shader.ps",
+                        ));
+                    }
+                    let Some(file) = file else {
+                        shaders.remove(&name);
+                        return Ok(());
+                    };
+                    if !file.ends_with(".cso") && !file.ends_with(".hlsl") {
+                        return Err(mlua::Error::runtime(
+                            "shader file must end in .cso or .hlsl",
+                        ));
+                    }
+                    if shaders.len() >= 256 && !shaders.contains_key(&name) {
+                        return Err(mlua::Error::runtime("shader limit reached (256)"));
+                    }
+                    let path = self
+                        .budget
+                        .file(|| target_path(&folder, &file))
+                        .map_err(|e| mlua::Error::runtime(format!("shader {name}: {e}")))?;
+                    shaders.insert(name, path);
+                    Ok(())
+                })?,
+            )?;
             ctx.set(
                 "settings",
                 scope.create_function_mut(|_, (list, function): (Value, Option<Function>)| {
@@ -501,6 +632,8 @@ impl Vm {
             self.reset_budget(INIT_BUDGET);
             init.call::<()>(ctx)
         })?;
+        self.menus = menus.into_inner();
+        self.shaders = shaders;
         self.on_file = on_file;
         self.on_match = on_match;
         self.on_score = on_score;
@@ -608,6 +741,8 @@ impl Vm {
             payload.set("season", info.season)?;
             payload.set("time", info.time)?;
             payload.set("weather", info.weather)?;
+            payload.set("grass", info.grass)?;
+            payload.set("pitch", info.pitch)?;
             payload.set("home_kit", info.home_kit)?;
             payload.set("away_kit", info.away_kit)?;
             payload.set("home_gk_kit", info.home_gk_kit)?;

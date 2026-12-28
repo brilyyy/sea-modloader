@@ -52,7 +52,7 @@ impl State {
     }
 
     /// No match is all `None`; an incomplete sample is no score at all.
-    fn score(&self) -> Option<Score> {
+    pub(super) fn score(&self) -> Option<Score> {
         if self.clock_object == 0 || self.match_data == 0 {
             return Some(Score::default());
         }

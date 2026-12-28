@@ -11,25 +11,31 @@ use std::{
 };
 
 /// Without scripts, only for the overlay.
-pub fn start(overlay_key: Option<u8>, opacity: f32, images: bool, log: &File) -> io::Result<()> {
-    if overlay_key.is_none() && prepare::host().is_none() {
+pub fn start(
+    overlay: Option<input::Controls>,
+    opacity: f32,
+    images: bool,
+    log: &File,
+) -> io::Result<()> {
+    if overlay.is_none() && prepare::host().is_none() {
         return Ok(());
     }
-    start_keys(overlay_key, log)?;
+    let drawn = overlay.is_some();
+    start_keys(overlay, log)?;
     start_sounds(log)?;
-    if overlay_key.is_some() {
+    if drawn {
         start_overlay(log, opacity, images)?;
     }
     Ok(())
 }
 
-fn start_keys(overlay_key: Option<u8>, log: &File) -> io::Result<()> {
+fn start_keys(overlay: Option<input::Controls>, log: &File) -> io::Result<()> {
     let mut panic_log = log.try_clone()?;
     let pad_log = logger(log.try_clone()?);
     thread::Builder::new()
         .name("sea-keys".into())
         .spawn(move || {
-            if catch_unwind(AssertUnwindSafe(|| input::run(overlay_key, pad_log))).is_err() {
+            if catch_unwind(AssertUnwindSafe(|| input::run(overlay.clone(), pad_log))).is_err() {
                 let _ = writeln!(panic_log, "hotkeys disabled: panic");
             }
         })?;

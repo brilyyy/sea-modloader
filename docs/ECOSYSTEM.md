@@ -9,6 +9,7 @@ A plugin is native code with full access to the game and your computer. Only tur
 | Plugin | What it does | Get it |
 |---|---|---|
 | [skip-intro](../plugins/skip-intro/README.md) | Goes straight past logos, opening movie and title screen. | In the download of Sea, turned off |
+| [environment](../plugins/environment/README.md) | Publishes wind, temperature, rain and more for other mods. | Build it from the source |
 | [match-log](../plugins/match-log/src/lib.rs) | Logs the match, counts presses of F6 and shows both in the overlay. An example for plugin authors. | Build it from the source |
 
 ## Mods

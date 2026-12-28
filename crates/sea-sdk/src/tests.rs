@@ -142,6 +142,21 @@ unsafe extern "C" fn game(_: *mut c_void, k: Str, j: Str, _: *mut Str) -> u32 {
     OK
 }
 
+unsafe extern "C" fn shared(
+    _: *mut c_void,
+    _: Str,
+    _: u32,
+    block: *mut *const SharedBlock,
+    _: *mut Str,
+) -> u32 {
+    static BLOCK: SharedBlock = SharedBlock::new();
+    // SAFETY: the SDK passes a valid output.
+    unsafe { block.write(&BLOCK) };
+    OK
+}
+
+unsafe extern "C" fn typing(_: *mut c_void, _: u32) {}
+
 fn record() -> HostRecord {
     HostRecord {
         size: size_of::<HostRecord>() as u32,
@@ -173,6 +188,8 @@ fn record() -> HostRecord {
         store_get,
         store_set,
         game,
+        shared,
+        typing,
     }
 }
 
@@ -201,7 +218,7 @@ fn load(host: &HostRecord) -> (u32, *const PluginRecord) {
 #[test]
 fn layout_is_fixed() {
     assert_eq!(size_of::<Str>(), 16);
-    assert_eq!(size_of::<HostRecord>(), 16 + 26 * 8);
+    assert_eq!(size_of::<HostRecord>(), 16 + 28 * 8);
     assert_eq!(offset_of!(HostRecord, ctx), 8);
     assert_eq!(offset_of!(HostRecord, log), 16);
     assert_eq!(offset_of!(HostRecord, config), 24);
@@ -229,7 +246,11 @@ fn layout_is_fixed() {
     assert_eq!(offset_of!(HostRecord, store_get), 200);
     assert_eq!(offset_of!(HostRecord, store_set), 208);
     assert_eq!(offset_of!(HostRecord, game), 216);
-    assert_eq!(size_of::<EventRecord>(), 152);
+    assert_eq!(offset_of!(HostRecord, shared), 224);
+    assert_eq!(offset_of!(HostRecord, typing), 232);
+    assert_eq!(size_of::<SharedBlock>(), 128);
+    assert_eq!(size_of::<EventRecord>(), 160);
+    assert_eq!(offset_of!(EventRecord, grass), 152);
     assert_eq!(offset_of!(EventRecord, leg), 116);
     assert_eq!(offset_of!(EventRecord, home_penalties), 136);
     assert_eq!(offset_of!(EventRecord, minute), 148);
@@ -562,4 +583,47 @@ fn errors_and_the_timer() {
     host.timer(None).unwrap();
     host.timer(Some(std::time::Duration::ZERO)).unwrap();
     assert_eq!(logged(), ["timer false", "timer true"]);
+}
+
+#[test]
+fn shared_values_and_fallbacks() {
+    let host = Host::test(record());
+    let air = host.shared("environment:env").unwrap();
+    let mut out = host.publish("env").unwrap();
+    assert_eq!((air.version(), air.get::<2>()), (0, None));
+    assert_eq!(air.get_or([1.0, 2.0]), [1.0, 2.0]);
+    out.set(&[5.0, f32::NAN]);
+    assert_eq!(air.version(), 2);
+    assert_eq!(air.get_or([1.0, 2.0, 3.0]), [5.0, 2.0, 3.0]);
+    // A write in the middle: no torn values, the fallback instead.
+    static HALF: SharedBlock = SharedBlock::new();
+    HALF.seq.store(3, std::sync::atomic::Ordering::Relaxed);
+    assert_eq!(crate::Shared::new(&HALF).get::<1>(), None);
+}
+
+#[test]
+fn a_reader_on_another_thread_never_sees_half_a_write() {
+    static BLOCK: SharedBlock = SharedBlock::new();
+    let mut out = crate::Publisher::new(&BLOCK);
+    out.set(&[0.0; SHARED_VALUES]);
+    let reader = std::thread::spawn(|| {
+        let shared = crate::Shared::new(&BLOCK);
+        for _ in 0..100_000 {
+            if let Some(v) = shared.get::<SHARED_VALUES>() {
+                assert!(v.iter().all(|&x| x == v[0]), "{v:?}");
+            }
+        }
+    });
+    for i in 0..100_000 {
+        out.set(&[i as f32; SHARED_VALUES]);
+    }
+    reader.join().unwrap();
+}
+
+#[test]
+fn standard_keys_have_their_names() {
+    for nav in crate::Nav::ALL {
+        assert_eq!(crate::Nav::from_key(nav.key()), Some(nav));
+    }
+    assert_eq!(crate::Nav::from_key("I"), None);
 }

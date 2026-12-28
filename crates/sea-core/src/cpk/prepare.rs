@@ -232,11 +232,12 @@ unsafe extern "system" fn query(
             else {
                 return;
             };
-            if let Some(len) = live.query(path, host.as_ref(), log) {
+            // SAFETY: the original filled info for a found entry and it is non-null above.
+            let entry = archived.then(|| unsafe { info.read_unaligned() });
+            if let Some(len) = live.query(path, entry, host.as_ref(), log) {
                 // SAFETY: original wrote these same outputs (0x30 bytes and a u32).
                 unsafe {
                     if !info.is_null() {
-                        let entry = archived.then(|| info.read_unaligned());
                         info.write_unaligned(cpk::query_info(entry, len));
                     }
                     found.write_unaligned(1);

@@ -32,6 +32,8 @@ Put the replacement file at `sea/mods/example/content/ball.ftex`.
 | Call | Does |
 |---|---|
 | `ctx.rewrite(path, "content/file")` | [replaces one game file](#replacing-a-file) |
+| `ctx.ui.move(file, target, x, y)`, `ctx.ui.scale(file, target, x, y)` | [move or scale a menu object](#changing-a-menu-layout) |
+| `ctx.shader(name, file)` | [replaces one shader](#replacing-a-shader) |
 | `ctx.mount("content/dir", true)` | [replaces every file a folder has](#mounting-a-folder) |
 | `ctx.provide(path, data)` | [replaces one game file with data the script made](#files-made-by-the-script) |
 | `ctx.served(path)` | [the bytes other mods give the game for a path](#reading-what-is-served) |
@@ -83,7 +85,7 @@ An error from a `ctx` function is an object. After `pcall`, use `tostring(proble
 
 #### Mods together
 
-If mods conflict, the first one in `mods` wins. Everything a mod sets is gone when its script [reloads](#reloading).
+If mods conflict, the first one in `mods` wins. When a script [reloads](#reloading), its old rules are gone. [Menu edits](#changing-a-menu-layout) and [shaders](#replacing-a-shader) stay until you close the game.
 
 ## Replacing a file
 
@@ -144,7 +146,7 @@ Sea watches only the size and modification time of `main.luau`, `config.toml` an
 
 #### Restart needed
 
-A mod with no `main.luau` when the game started needs a restart. Changes to `sea.toml` also need a restart.
+A mod with no `main.luau` when the game started needs a restart. Changes to `sea.toml`, [menu layouts](#changing-a-menu-layout) and [shaders](#replacing-a-shader) also need a restart.
 
 ## Match information
 
@@ -182,6 +184,8 @@ Native plugins also get `m.stage`, `m.season`, `m.time` and `m.weather` (needs S
 `m.home_kit`, `m.away_kit`, `m.home_gk_kit` and `m.away_gk_kit` are kit numbers, starting at 1. They are `nil` until a kit is chosen. They follow the kit menu, so the event fires when they change. Sea checks every 500 ms. For a short time after a team change, they can show the previous team's kits.
 
 `m.season` (`"summer"`, `"winter"`), `m.time` (`"day"`, `"night"`) and `m.weather` (`"fine"`, `"cloudy"`, `"rain"`, `"snow"`) need Sea 0.16.0. They show the match conditions, after [rules](#game-rules). They come with `m.stadium` at Kick Off. They are `nil` until then, and when the game holds a random or unknown value.
+
+`m.grass` and `m.pitch` are the grass length and the pitch condition, numbers, as in the [game rules](#game-rules): `grass` 0 long, 1 normal, 2 short; `pitch` 0 dry, 1 normal, 2 wet. This comes from reading the code and is not confirmed in the game. They need Sea 0.22.0, also in native plugins.
 
 #### Testing a final
 
@@ -278,6 +282,100 @@ The folder is a path under `content/`, with the same rules as a rewrite target. 
 Sea does not scan a mounted folder. A folder inside it is read when the game first asks for a file in it, and Sea remembers it until the script reloads. A mount can hold any number of files.
 
 While a mount is on, Sea notices added, removed or renamed files within a few seconds, as with `replace_cpk`. Edits to existing files apply at once. Symbolic links are followed. CPK files are never served. As with rules, a change applies the next time the game loads a path.
+
+## Changing a menu layout
+
+Sea 0.21.0 can move and scale existing menu objects. This works in the team select screen and the match menu; other screens are untested. Use these functions only in `init`. Restart the game to see changes. Reloading a script checks the calls and keeps the layout from startup.
+
+To find a target, run `sea-ui list <game folder> <file> [text]`. Start without the last argument to see the movies and clips in each archive. Add part of an object name to narrow the list.
+
+```text
+sea-ui list "C:\Games\FL27" common/menu/general/teamSelectMatch.bin teamSelect_home
+```
+
+Copy the first field of a line with `position` and `scale`. For example, `teamSelectMatch:#3/teamSelect_home` names the home side. This moves it 130 pixels to the left and makes it 10% larger.
+
+```luau
+return {
+    init = function(ctx)
+        local file = "common/menu/general/teamSelectMatch.bin"
+        local target = "teamSelectMatch:#3/teamSelect_home"
+        ctx.ui.move(file, target, -130, 0)
+        ctx.ui.scale(file, target, 1.1, 1.1)
+    end,
+}
+```
+
+- Use `common/menu/...bin` or a three-letter language folder such as `eng/menu/...bin`. File paths ignore case. Copy target names with their original case.
+- A target is `[movie:]clip/object`. Use a class name, a sprite id like `#3` or `root` for the clip. Use the instance name or the depth from the second field, such as `@1`, for the object. You can omit `movie:` if the clip is unique. For an ambiguous clip, check the movie names in `sea/sea.log`.
+- `move` adds x and y in pixels on a 1920 × 1080 canvas, each from −4096 to 4096. `scale` multiplies the existing horizontal and vertical scales by factors from 0.01 to 100. Both numbers must be finite.
+- A mod can register up to 1,024 edits. Repeating the same function, file and target replaces the earlier edit. Pass `nil` in place of both numbers to remove it, as in `ctx.ui.move(file, target, nil)`.
+
+Sea starts with the first file a mod supplies. Otherwise it edits each matching archive entry separately and uses the one the game selects by offset and sizes. If those values match different files, Sea skips that entry.
+
+If a mod later supplies a different file for the same menu, for example through [`ctx.mount`](#mounting-a-folder), Sea uses that file without the `ctx.ui` edits. The edits return when Sea uses the original path or archive again.
+
+For the same object, the first mod in `mods` wins each property, even if one mod uses a name and another uses a depth. One mod can move an object and another can scale it. A missing target skips only that edit. Check `sea/sea.log` for the path and reason.
+
+## Replacing a shader
+
+`ctx.shader(name, file)` (needs Sea 0.21.0) replaces one vertex shader (`.vs`) or pixel shader (`.ps`). Call it only in `init`. **Restart the game after a change.** Reloading the script checks the calls but leaves the shaders as they were.
+
+```luau
+return {
+    init = function(ctx)
+        ctx.shader("PesShaders/Draw2D_Flash.ps", "content/flash.cso")
+    end,
+}
+```
+
+#### Finding a name
+
+Run `sea-shader list` with your game folder. Add part of a name to narrow the list. Copy the full name exactly, including the pack and the ending.
+
+```text
+sea-shader list "C:\Games\FL27" Draw2D
+sea-shader check "C:\Games\FL27" PesShaders/Draw2D_Flash.ps content/flash.cso
+```
+
+The list shows what each shader reads and writes. Run the second command from your mod's folder to check your file against the game's shader.
+
+#### Your file
+
+Put the compiled `.cso` file in `content/`, as with [`ctx.rewrite`](#replacing-a-file). Use DXBC, shader model 4.0 to 5.0, and keep the reflection data. Each file can be up to 1 MiB. A mod can set up to 256 names. A second call for the same name replaces the first. Pass `nil` for the file to remove it.
+
+Sea starts with the pack a mod already supplies, or the game's own pack. Several mods can change different shaders in it. For each name the first mod in `mods` whose shader passes the checks wins. If Sea skips a shader, look in `sea/sea.log` for the reason.
+
+#### Writing HLSL
+
+You can give Sea a source file instead. To start with the inputs, outputs and resources of a shader, run this from your mod's folder.
+
+```text
+sea-shader skeleton "C:\Games\FL27" PesShaders/Draw2D_Flash.ps content/flash.hlsl
+```
+
+The command creates a new file and refuses to overwrite one. The generated `main` returns zeros. Fill it in before you play. For example, this complete `content/flash.hlsl` gives the menu a warm tint.
+
+```hlsl
+Texture2D<float4> inTexture : register(t8);
+SamplerState g_sampler : register(s0);
+
+float4 main(float3 uv : TEXCOORD0, float4 mul : TEXCOORD1,
+            float4 add : TEXCOORD2, float4 color : COLOR0) : SV_Target0 {
+    float4 pixel = inTexture.Sample(g_sampler, uv.xy) * color * mul + add;
+    clip(pixel.a - uv.z);
+    return pixel * float4(0.25, 0.2125, 0.175, 1.0);
+}
+```
+
+Keep `mul` and `add` so the game can scale and offset the colour and alpha, and keep `clip` to discard pixels with alpha below `uv.z`.
+The game scales RGB by `0.25` to keep the menu at its usual brightness, so the tint above multiplies that scale by `(1.0, 0.85, 0.7)`.
+
+In the script above, change the call to `ctx.shader("PesShaders/Draw2D_Flash.ps", "content/flash.hlsl")`.
+
+At startup Sea calls the system's `d3dcompiler_47` with entry point `main`. It uses `vs_5_0` for `.vs` and `ps_5_0` for `.ps`. Keep the source in one file of at most 1 MiB. Sea does not support `#include`. Look in `sea/sea.log` for warnings and errors. Sea caches the result and checks it like any other `.cso`.
+
+Wine may use a different compiler. A checked `.cso` is the safe way to publish your shader.
 
 ## Files and settings
 
@@ -457,19 +555,30 @@ Sets this mod's overlay page. Pass `nil` to remove it.
 
 The text can be at most 4,096 bytes of UTF-8 and 40 lines, otherwise it is an error. Sea keeps drawing the text until it changes. A reload removes the text, unless the new script sets it again.
 
-The overlay starts closed. **F1** shows the page of the first mod that has text. Each press after that shows the next page, and the press after the last page closes the overlay. While no mod has text, the overlay opens a small bar with Sea's logo and version. Each page shows the mod ID and its text in the top left. Long lines are cut off, not wrapped. Characters the font lacks, such as Japanese, show as boxes. A change appears within a few frames.
+The overlay starts closed. **Space** opens it, on the page that was open last, and closes it. **U** and **O** go to the page before and after. From the start of the game until the first kickoff, a small bar with Sea's logo and version shows while the overlay is closed (with a script or plugin active). While no mod has text, the overlay opens a small bar with Sea's logo and version. Each page shows the mod ID and its text in the top left. Long lines are cut off, not wrapped. Characters the font lacks, such as Japanese, show as boxes. A change appears within a few frames.
 
 Settings in `sea/sea.toml`, with their defaults (a restart applies them):
 
 ```toml
 [sea.overlay]
 enabled = true
-key = "F1"
+key = "Space"
+prev = "U"
+next = "O"
+remap = { I = "Up", J = "Left", K = "Down", L = "Right", Y = "PageUp", H = "PageDown", N = "Minus", M = "Home" }
 opacity = 1.0       # 0 to 1, for the panel and its images
 image.enable = true # false draws no images; the text panel stays
 ```
 
-A bad `enabled` or `key` turns the overlay off, and Sea logs it. A bad `opacity` or `image.enable` keeps its default and is logged. On a multisampled or unsupported back buffer, the overlay is not drawn, and Sea logs the reason. A floating-point HDR back buffer is one example of an unsupported one.
+#### Keys of an open page
+
+While a page is open, `remap` decides what mods get: pressing **I** reaches `ctx.key("Up", ...)`, **J** `Left`, **K** `Down`, **L** `Right`, **Y** `PageUp`, **H** `PageDown`, **N** `Minus` and **M** `Home`. The keys that were moved away (the arrows, `PageUp`, `PageDown`, `Minus`, `Home`) then reach no mod, so they are left to the game. `U` and `O` reach no mod either. While the overlay is closed, every key arrives as it is pressed.
+
+So in your script, use the names `Up`, `Down` and so on for moving, and the player chooses the physical keys. A key of your own works too, but while a page is open a key that `remap`, `prev` or `next` uses does that instead.
+
+Writing `remap` replaces the whole table, and `remap = {}` turns it off. `prev = ""` and `next = ""` turn the page keys off; with both off, `key` goes through the pages and then closes. The keys of before Sea 0.22.0 are `key = "F1"`, `prev = ""`, `next = ""`, `remap = {}`. The game still receives every key.
+
+A bad `enabled`, `key`, `prev`, `next` or `remap` turns the overlay off, and Sea logs it. A bad `opacity` or `image.enable` keeps its default and is logged. On a multisampled or unsupported back buffer, the overlay is not drawn, and Sea logs the reason. A floating-point HDR back buffer is one example of an unsupported one.
 
 ### `ctx.overlay.is_open()`
 
@@ -515,7 +624,7 @@ ctx.key("PAD_BACK", function() ctx.log("back") end)
 
 ## Settings page
 
-`ctx.settings(list, fn)` (needs Sea 0.18.0) puts a list of settings on this mod's [overlay page](#ctxoverlaytexttext). Open the page with **F1**, the default key. Pick a line with **Up** and **Down**, and change it with **Left** and **Right**.
+`ctx.settings(list, fn)` (needs Sea 0.18.0) puts a list of settings on this mod's [overlay page](#ctxoverlaytexttext). Open the page with **Space**, the default key. Pick a line with `Up` and `Down`, and change it with `Left` and `Right`: by default **I**, **K**, **J** and **L** ([keys of an open page](#keys-of-an-open-page)).
 
 ```luau
 return {
@@ -697,7 +806,7 @@ When several rules match, Sea decides each setting on its own. The first mod in 
 | `time` | `"day"`, `"night"` |
 | `weather` | `"fine"`, `"cloudy"` (overcast, dry), `"rain"`, `"snow"` |
 | `season` | `"summer"`, `"winter"` |
-| `grass`, `pitch` | 0 to 2 (grass length, pitch condition; order unknown) |
+| `grass`, `pitch` | grass length: 0 long, 1 normal, 2 short. Pitch condition: 0 dry, 1 normal, 2 wet |
 | `minutes` | match length, 1 to 30 (the menu offers 5 to 30) |
 | `level` | difficulty, 0 to 6 |
 | `injuries`, `extra_time`, `penalties` | `true`, `false` |

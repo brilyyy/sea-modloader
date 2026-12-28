@@ -433,3 +433,94 @@ fn provided_files_survive_a_failed_reload() {
     assert_eq!(fs::read(top(&host, PATH).unwrap()).unwrap(), b"newer");
     assert_eq!(fs::read(&old).unwrap(), b"old");
 }
+
+#[test]
+fn shaders_only_in_init_and_frozen_at_start() {
+    let s = Scripts::new();
+    let body = r#"
+        local name = "PesShaders/Test.ps"
+        local file = "content/test.cso"
+        for _, bad in {"Test.ps", "a/b/c.vs", "a/.vs", "a/b.cs"} do
+            assert(not pcall(ctx.shader, bad, file))
+        end
+        for _, bad in {"test.cso", "content/../test.cso", "content/one", "content/missing.cso"} do
+            assert(not pcall(ctx.shader, name, bad))
+        end
+        for i = 1, 256 do ctx.shader("FxShaders/" .. i .. ".vs", file) end
+        assert(not pcall(ctx.shader, name, file))
+        for i = 1, 256 do ctx.shader("FxShaders/" .. i .. ".vs", nil) end
+        ctx.shader(name, file)
+        ctx.on("file_loaded", function()
+            if not pcall(ctx.shader, name, nil) then ctx.log("closed") end
+        end)
+    "#;
+    for id in ["b", "a"] {
+        s.write(id, &script(body));
+        fs::write(s.folder(id).join("content/test.cso"), "test").unwrap();
+    }
+    let (host, rx) = s.start(&["b", "a"]);
+    let expected = ["b", "a"].map(|id| {
+        (
+            id.to_owned(),
+            "PesShaders/Test.ps".to_owned(),
+            s.target(id, "test.cso").unwrap(),
+        )
+    });
+    assert_eq!(host.shaders(), expected);
+    assert!(host.try_emit(event()));
+    assert_eq!(next(&rx), "[b] closed");
+    assert_eq!(next(&rx), "[a] closed");
+    s.write("a", &script(""));
+    assert!(next(&rx).contains("next start"));
+    assert_eq!(next(&rx), RELOADED);
+    s.write("a", &script(body));
+    assert_eq!(next(&rx), RELOADED);
+    assert_eq!(host.shaders(), expected);
+}
+
+#[test]
+fn menus_only_in_init_and_frozen_at_start() {
+    let s = Scripts::new();
+    let body = r#"
+        local file = "COMMON/menu/A.bin"
+        local move, scale = ctx.ui.move, ctx.ui.scale
+        local t = "root/@1"
+        for _, bad in {"other/menu/a.bin","common/a.bin","common/menu/../a.bin","eng/menu/a.txt"} do
+            assert(not pcall(move, bad, t, 1, 2))
+        end
+        for _, bad in {0/0, math.huge, -4097, 4097} do
+            assert(not pcall(move, file, t, 0, bad))
+        end
+        assert(not pcall(scale, file, t, 0, 1))
+        assert(not pcall(scale, file, t, 1, 101))
+        assert(not pcall(move, file, t, 1, nil))
+        assert(not pcall(move, file, t, "1", 2))
+        for i = 1, 1024 do move(file, "root/@" .. i, 1, 2) end
+        assert(not pcall(scale, file, t, 1, 1))
+        move("common/menu/a.bin", t, -4096, 4096)
+        for i = 2, 1024 do move(file, "root/@" .. i, nil) end
+        scale("eng/menu/b.bin", t, 1, 1)
+        scale("eng/menu/b.bin", t, nil, nil)
+        scale(file, t, 0.01, 100)
+        ctx.on("file_loaded", function()
+            if not pcall(move, file, t, nil) then ctx.log("closed") end
+        end)
+    "#;
+    s.write("a", &script(body));
+    let (host, rx) = s.start(&["a"]);
+    assert_eq!(host.menus().len(), 2);
+    assert_eq!(host.menus()[0].1.file, "common/menu/a.bin");
+    assert_eq!(
+        host.menus()[0].1.action,
+        sea_ui::Action::Move(-4096., 4096.)
+    );
+    assert_eq!(host.menus()[1].1.action, sea_ui::Action::Scale(0.01, 100.));
+    assert!(host.try_emit(event()));
+    assert_eq!(next(&rx), "[a] closed");
+    s.write("a", &script(""));
+    assert!(next(&rx).contains("common/menu/a.bin: menu edits change at the next start"));
+    assert_eq!(next(&rx), RELOADED);
+    s.write("a", &script(body));
+    assert_eq!(next(&rx), RELOADED);
+    assert_eq!(host.menus().len(), 2);
+}

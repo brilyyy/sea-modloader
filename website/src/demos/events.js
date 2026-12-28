@@ -7,7 +7,7 @@ const minuteOn = (s) => (s.minute >= LAST ? s : { ...s, minute: s.minute + 1, pl
 
 export default {
   id: 'events', height: 260, title: 'React to every goal', stretch: 108, size: 25, stop: 'Events',
-  text: 'Your script hears about each goal and each minute, and can answer with text, a picture or a sound. Players open its text page with F1.',
+  text: 'Your script hears about each goal and each minute, and can answer with text, a picture or a sound. Players open its text page with Space.',
   link: ['Score and clock', '/docs/scripting/score-and-clock'],
   tabs: [['score', 'Goals and clock'], ['key', 'A saved value']],
   initial: () => fresh('score'),
@@ -34,8 +34,8 @@ export default {
     return {
       hint: key ? 'Press F6 a few times, then reload the script.' : 'Score a goal, or let the clock run.',
       buttons: key
-        ? [{ act: 'f6', text: 'F6', key: true }, { act: 'reload', text: 'Reload the script' }, { act: 'f1', text: 'F1', key: true, pressed: s.open }]
-        : [...(over ? [{ act: 'again', text: 'Play again', main: true }] : [{ act: 'goal', arg: 'home', text: 'Goal for home', main: true }, { act: 'goal', arg: 'away', text: 'Goal for away' }, { act: 'minute', text: 'Next minute' }, { act: 'play', text: s.play ? 'Stop the clock' : 'Run the clock', motion: true }]), { act: 'f1', text: 'F1', key: true, pressed: s.open }],
+        ? [{ act: 'f6', text: 'F6', key: true }, { act: 'reload', text: 'Reload the script' }, { act: 'f1', text: 'Space', key: true, pressed: s.open }]
+        : [...(over ? [{ act: 'again', text: 'Play again', main: true }] : [{ act: 'goal', arg: 'home', text: 'Goal for home', main: true }, { act: 'goal', arg: 'away', text: 'Goal for away' }, { act: 'minute', text: 'Next minute' }, { act: 'play', text: s.play ? 'Stop the clock' : 'Run the clock', motion: true }]), { act: 'f1', text: 'Space', key: true, pressed: s.open }],
       marks: s.open ? [{ x: 2, y: 10, kind: 'panel', text: `<b>my-mod</b>${text}` }] : [],
       result: key ? (s.note ? `The new version starts fresh, and <code>ctx.store</code> gives it the ${s.stored} back.` : s.count ? `The key called the script. It kept the ${s.count} in <code>ctx.store</code>.` : 'Waiting for F6. The game receives the key too.')
         : `The script got <code>{ home = ${s.home}, away = ${s.away}, period = "${per}"${over ? '' : `, minute = ${s.minute}`} }</code>`,

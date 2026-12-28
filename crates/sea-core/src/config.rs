@@ -1,7 +1,7 @@
 //! Everything that parses `sea.toml`, all of it under the table `sea`. Each setting is read on its
 //! own, so that a mistake in one does not turn off the others; `startup` and `mods` log the errors.
 
-use crate::game::record::NO_STAGE;
+use crate::{game::record::NO_STAGE, input::Controls};
 use sea_script::key_code;
 use std::{
     cmp::Ordering,
@@ -186,25 +186,39 @@ fn sea(src: &str) -> Result<toml::Table, &'static str> {
     }
 }
 
-/// `[sea.overlay]`: the key that cycles the pages, `None` when turned off.
-pub fn overlay(src: &str) -> Result<Option<u8>, &'static str> {
+/// `[sea.overlay]`: the keys of the overlay, `None` when turned off. What is not there keeps its
+/// default; `prev = ""` turns a page key off, and `remap = {}` the remapping.
+pub fn overlay(src: &str) -> Result<Option<Controls>, &'static str> {
     let sea = sea(src)?;
+    let mut controls = Controls::default();
     let Some(overlay) = sea.get("overlay") else {
-        return Ok(key_code("F1"));
+        return Ok(Some(controls));
     };
     let overlay = overlay.as_table().ok_or("expected [sea.overlay]")?;
-    let key = match overlay.get("key") {
-        Some(v) => v
-            .as_str()
-            .and_then(key_code)
-            .ok_or("unknown sea.overlay.key")?,
-        None => key_code("F1").unwrap(),
-    };
+    let code = |v: &toml::Value| v.as_str().and_then(key_code);
+    if let Some(v) = overlay.get("key") {
+        controls.key = code(v).ok_or("unknown sea.overlay.key")?;
+    }
+    for (name, slot) in [("prev", &mut controls.prev), ("next", &mut controls.next)] {
+        match overlay.get(name) {
+            None => {}
+            Some(v) if v.as_str() == Some("") => *slot = None,
+            Some(v) => *slot = Some(code(v).ok_or("unknown sea.overlay.prev or next")?),
+        }
+    }
+    if let Some(v) = overlay.get("remap") {
+        const ERROR: &str = "sea.overlay.remap is a table of key names, as { I = \"Up\" }";
+        let table = v.as_table().ok_or(ERROR)?;
+        controls.remap = table
+            .iter()
+            .map(|(from, to)| key_code(from).zip(code(to)).ok_or(ERROR))
+            .collect::<Result<_, _>>()?;
+    }
     let enabled = match overlay.get("enabled") {
         Some(v) => v.as_bool().ok_or("expected boolean sea.overlay.enabled")?,
         None => true,
     };
-    Ok(enabled.then_some(key))
+    Ok(enabled.then_some(controls))
 }
 
 /// `[sea.overlay] opacity`: 0 to 1, default 1.
@@ -257,6 +271,20 @@ fn add_mods(config: &mut Config, list: &toml::Value) -> Result<(), &'static str>
                 .push(format!("mod {id:?} skipped: invalid id"));
             continue;
         };
+        let first = parts[0].trim_end_matches([' ', '.']);
+        let reserved = if first.eq_ignore_ascii_case(crate::cpk::shader::CACHE) {
+            Some("shader")
+        } else if first.eq_ignore_ascii_case(crate::cpk::menu::CACHE) {
+            Some("menu")
+        } else {
+            None
+        };
+        if let Some(kind) = reserved {
+            config
+                .skipped
+                .push(format!("mod {id:?} skipped: reserved {kind} cache name"));
+            continue;
+        }
         let normalized = parts.join("/");
         // Windows paths ignore case.
         if config
@@ -523,7 +551,9 @@ mod tests {
             "overlay.enabled",
             "overlay.image.enable",
             "overlay.key",
+            "overlay.next",
             "overlay.opacity",
+            "overlay.prev",
             "probe.cpk_prepare",
             "probe.match",
             "replace_cpk.enabled",
@@ -588,16 +618,28 @@ mod tests {
 
     #[test]
     fn settings() {
-        assert_eq!(overlay(""), Ok(Some(0x70)));
-        assert_eq!(overlay("[sea.overlay]"), Ok(Some(0x70)));
-        assert_eq!(overlay("sea.overlay.key = 'Home'"), Ok(Some(0x24)));
-        assert_eq!(overlay("sea.overlay.key = 'Space'"), Ok(Some(0x20)));
+        assert_eq!(overlay(""), Ok(Some(Controls::default())));
+        assert_eq!(overlay("[sea.overlay]"), Ok(Some(Controls::default())));
+        let key = |src| overlay(src).unwrap().unwrap().key;
+        assert_eq!(key("sea.overlay.key = 'Home'"), 0x24);
+        let old = overlay("[sea.overlay]\nkey='F1'\nprev=''\nnext=''\nremap={}")
+            .unwrap()
+            .unwrap();
+        assert_eq!((old.key, old.prev, old.next), (0x70, None, None));
+        assert!(old.remap.is_empty());
+        let one = overlay("sea.overlay.remap = { W = 'Up' }")
+            .unwrap()
+            .unwrap();
+        assert_eq!(one.remap, [(0x57, 0x26)]);
         assert_eq!(overlay("sea.overlay.enabled = false"), Ok(None));
         for bad in [
             "sea.overlay = 1",
             "sea.overlay.enabled = 1",
             "sea.overlay.key = 'Esc'",
             "sea.overlay.key = 112",
+            "sea.overlay.prev = 'Esc'",
+            "sea.overlay.remap = { I = 'Nope' }",
+            "sea.overlay.remap = 1",
             "[sea.overlay",
         ] {
             assert!(overlay(bad).is_err(), "{bad}");

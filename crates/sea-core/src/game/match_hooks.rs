@@ -295,6 +295,10 @@ fn snapshot(dest: usize, offsets: &[usize]) -> Option<Snapshot> {
                 word(record::WEATHER_VARIANT)?,
             ]
         },
+        ground: {
+            let [grass, pitch] = record::PITCH_STATE;
+            [word(grass)?, word(pitch)?]
+        },
         kits: [word(first)?, word(second)?, word(third)?, word(fourth)?],
         mode: if *probe { mode(*base) } else { None },
     };

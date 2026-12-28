@@ -3,7 +3,7 @@
 Sea loads files, scripts and plugins into the game from plain folders. Your CPK archives stay as they are. When you change a mod's files,
 you see the change without restarting the game.
 
-> **0.19.0 is a preview.** Sea has only run on macOS through Wine, not yet on real Windows. We saw one crash after full time and don't know the cause.
+> **Sea is a preview.** Sea has only run on macOS through Wine, not yet on real Windows. We saw one crash after full time and don't know the cause.
 > Leagues, cups and Master League are barely tested. Keep a copy of your saves.
 
 ## What it does
@@ -13,6 +13,8 @@ you see the change without restarting the game.
 - **Luau scripts.** A script can react to the teams, the score and the clock. It can swap files per team, and change the stadium, weather,
   kits, camera, sleeve badges or competition videos. Each script runs in a sandbox. Saving it reloads it.
 - **On screen.** Text pages, PNG images, sounds, keys and controller buttons for your scripts.
+- **Shaders and menus.** A script can [replace single shaders](SCRIPTING.md#replacing-a-shader) and
+  [move or scale menu objects](SCRIPTING.md#changing-a-menu-layout). Both need a game restart after a change.
 - **Native plugins.** Rust DLLs for what a script cannot do. A plugin has full access to the game, so you turn on each one separately.
 
 ## Install
@@ -72,7 +74,7 @@ return {
 }
 ```
 
-Press **F1** in the game to see the text.
+Press **Space** in the game to see the text.
 
 A coding agent can write it for you. Start the agent in the `sea` folder and tell it to read [`AGENTS.md`](../starter/sea/AGENTS.md).
 
@@ -81,6 +83,7 @@ A coding agent can write it for you. Start the agent in the `sea` folder and tel
 | Plugin | |
 |---|---|
 | [`skip-intro`](../plugins/skip-intro/README.md) | no logos, opening movie or title screen |
+| [`environment`](../plugins/environment/README.md) | wind, temperature and rain for other mods; build it from the source |
 
 Its `config.toml` has all its settings.
 
@@ -92,7 +95,8 @@ Its `config.toml` has all its settings.
 | `[sea] mods` | `[]` | active mods. If two change the same thing, the first one wins. `"native:<id>"` also lets the mod's `plugin.dll` run |
 | `[sea.replace_cpk] enabled` | `true` | use the `replace_cpk` folders. Before Sea 0.19.0 they were called `livecpk`. That name still works, for the folder and for this table |
 | `[sea.replace_cpk] roots` | `[]` | more folders of loose files, relative to the game folder, after all mods |
-| `[sea.overlay] enabled`, `key`, `opacity`, `image.enable` | `true`, `"F1"`, `1.0`, `true` | the panel, the key that opens it, the opacity of the panel and images, and whether images are drawn |
+| `[sea.overlay] enabled`, `key`, `opacity`, `image.enable` | `true`, `"Space"`, `1.0`, `true` | the panel, the key that opens and closes it, the opacity of the panel and images, and whether images are drawn |
+| `[sea.overlay] prev`, `next`, `remap` | `"U"`, `"O"`, I J K L to move | the keys of an [open page](SCRIPTING.md#keys-of-an-open-page) |
 | `[sea.probe] cpk_prepare`, `match` | `false` | extra log lines for finding problems |
 | `[sea.probe] pretend` | off | `{ tournament = 4, stage = 53 }` reports every exhibition to mods as a match of that tournament and stage, for trying mods |
 

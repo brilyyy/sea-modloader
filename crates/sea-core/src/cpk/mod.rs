@@ -9,11 +9,55 @@ mod kept;
 #[cfg(windows)]
 pub mod live;
 pub mod loader;
+pub mod menu;
+pub mod merged;
 #[cfg(windows)]
 pub mod prepare;
+pub mod shader;
 
 use loader::Fields;
-use std::path::Path;
+use sea_script::Host;
+use sea_vfs::Vfs;
+use std::path::{Path, PathBuf};
+
+/// Where a replacement comes from, for the log.
+#[derive(Clone, Copy)]
+enum Source {
+    /// The `ctx` call that chose it.
+    Script(&'static str),
+    /// A `replace_cpk` root.
+    Root,
+}
+
+#[derive(Clone)]
+struct Candidate {
+    expected: Option<u64>,
+    path: PathBuf,
+    source: Source,
+}
+
+/// What may replace `name`, best first: the scripts' choices, then the `replace_cpk` roots.
+fn candidates<'a>(
+    name: &'a str,
+    host: Option<&Host>,
+    roots: Option<&'a Vfs>,
+) -> impl Iterator<Item = Candidate> + 'a {
+    let scripts = host.map(|host| host.overrides(name)).unwrap_or_default();
+    let scripts = scripts.into_iter().map(|(call, path)| Candidate {
+        path,
+        source: Source::Script(call),
+        expected: None,
+    });
+    // Looked up only if no script's file opens.
+    let rooted = std::iter::once_with(move || {
+        Some(Candidate {
+            path: roots?.resolve(name)?,
+            source: Source::Root,
+            expected: None,
+        })
+    });
+    scripts.chain(rooted.flatten())
+}
 
 /// The tables of the game's disk and memory backends, from the image base.
 pub const DISK_BACKEND: usize = 0x350d180;

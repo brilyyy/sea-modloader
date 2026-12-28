@@ -19,6 +19,15 @@ use std::{
 #[cfg(windows)]
 pub(super) const MARGIN: u32 = 8;
 
+/// What a key of the overlay does to it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Turn {
+    Toggle,
+    Cycle,
+    Previous,
+    Next,
+}
+
 /// A mod id and its text.
 pub type Page = (Arc<str>, Arc<str>);
 
@@ -32,6 +41,26 @@ static OWN: LazyLock<Page> = LazyLock::new(|| {
 /// one page: see [`or_own`].
 pub fn cycle(open: usize, pages: usize) -> usize {
     if open < pages.max(1) { open + 1 } else { 0 }
+}
+
+/// Closes an open overlay, else opens the page that was open `last`.
+pub fn flip(open: usize, last: usize, pages: usize) -> usize {
+    if open == 0 {
+        last.clamp(1, pages.max(1))
+    } else {
+        0
+    }
+}
+
+/// The page after or before the open one, around the end. Closed stays closed.
+pub fn step(open: usize, pages: usize, forward: bool) -> usize {
+    let pages = pages.max(1);
+    match open.min(pages) {
+        0 => 0,
+        at if forward => at % pages + 1,
+        1 => pages,
+        at => at - 1,
+    }
 }
 
 /// `found` is the mods' page at `index`. When there is no first one, it is Sea's own, so that the
@@ -189,5 +218,23 @@ mod tests {
         );
         // R16G16B16A16_FLOAT
         assert_eq!(out(10), None);
+    }
+}
+
+#[cfg(test)]
+mod turn_tests {
+    use super::*;
+
+    #[test]
+    fn open_close_and_pages() {
+        assert_eq!(flip(0, 0, 3), 1);
+        assert_eq!(flip(0, 2, 3), 2);
+        assert_eq!(flip(0, 5, 3), 3);
+        assert_eq!(flip(2, 2, 3), 0);
+        assert_eq!(flip(0, 4, 0), 1);
+        assert_eq!([step(1, 3, true), step(3, 3, true)], [2, 1]);
+        assert_eq!([step(1, 3, false), step(3, 3, false)], [3, 2]);
+        assert_eq!(step(0, 3, true), 0);
+        assert_eq!(step(5, 2, false), 1);
     }
 }

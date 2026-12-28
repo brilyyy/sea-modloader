@@ -363,3 +363,33 @@ fn documentation_mount_example() {
     host.emit_match(MatchInfo::default());
     wait(0);
 }
+
+#[test]
+fn documentation_shader_example() {
+    let s = Scripts::new();
+    let doc = include_str!("../../../docs/SCRIPTING.md");
+    let (_, section) = doc.split_once("## Replacing a shader\n").unwrap();
+    let (_, example) = section.split_once("```luau\n").unwrap();
+    s.file("example/main.luau", example.split_once("```").unwrap().0);
+    let file = s.file("example/content/flash.cso", "test");
+    let (host, _rx) = s.start(&["example"]);
+    assert_eq!(
+        host.shaders(),
+        &[("example".into(), "PesShaders/Draw2D_Flash.ps".into(), file)]
+    );
+}
+
+#[test]
+fn documentation_menu_example() {
+    let s = Scripts::new();
+    let doc = include_str!("../../../docs/SCRIPTING.md");
+    let (_, section) = doc.split_once("## Changing a menu layout\n").unwrap();
+    let (_, example) = section.split_once("```luau\n").unwrap();
+    s.file("example/main.luau", example.split_once("```").unwrap().0);
+    let (host, _rx) = s.start(&["example"]);
+    assert_eq!(host.menus().len(), 2);
+    for (_, edit) in host.menus() {
+        assert_eq!(edit.file, "common/menu/general/teamselectmatch.bin");
+        assert_eq!(edit.target, "teamSelectMatch:#3/teamSelect_home");
+    }
+}

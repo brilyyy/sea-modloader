@@ -254,6 +254,15 @@ mod app {
                 "a video rule",
             )?;
         }
+        // `1.0` and `1.1` say the DLLs are older; neither has shared blocks.
+        if abi >= 2 {
+            until(&lines, "[hooker] shared [1.5, 2.5]", 1)?;
+            until(
+                &lines,
+                "[hooker] publish: this block is published already",
+                1,
+            )?;
+        }
         until(&lines, "[hooker] tick", 1)?;
         host.emit_match(MatchInfo {
             home: Some(101),

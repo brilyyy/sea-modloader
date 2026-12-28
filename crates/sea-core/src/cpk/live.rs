@@ -2,6 +2,7 @@
 //! `replace_cpk` root. The game's own disk backend opens it, and Sea keeps it open while the loader has
 //! it (docs/INTERNALS.md). Called from the hooks in `prepare`.
 
+use super::{Candidate, Source, candidates, merged};
 use crate::{
     cpk::{self, DISK_BACKEND, disk_path, kept::Kept, loader},
     patch::{self, memory},
@@ -50,20 +51,6 @@ impl Drop for Pin {
     }
 }
 
-/// Where a replacement comes from, for the log.
-#[derive(Clone, Copy)]
-enum Source {
-    /// The `ctx` call that chose it.
-    Script(&'static str),
-    /// A `replace_cpk` root.
-    Root,
-}
-
-struct Candidate {
-    path: PathBuf,
-    source: Source,
-}
-
 /// A candidate that opened.
 struct Replacement {
     file: Candidate,
@@ -74,6 +61,7 @@ struct Replacement {
 
 pub struct Live {
     base: usize,
+    pub packs: merged::Packs,
     /// Shared with the script host, for `served`.
     pub vfs: Option<Arc<Vfs>>,
     /// What is open for each loader, keyed by its address.
@@ -89,6 +77,7 @@ impl Live {
     pub fn new(base: usize, roots: Vec<PathBuf>) -> Self {
         Self {
             base,
+            packs: merged::Packs::default(),
             vfs: (!roots.is_empty()).then(|| Arc::new(Vfs::new(roots))),
             pins: Mutex::default(),
             kept: Mutex::default(),
@@ -133,7 +122,13 @@ impl Live {
     }
 
     /// The length of the replacement of the file named at `path`, if there is one that opens.
-    pub fn query(&self, path: usize, host: Option<&Host>, log: &File) -> Option<u64> {
+    pub fn query(
+        &self,
+        path: usize,
+        info: Option<[u64; 6]>,
+        host: Option<&Host>,
+        log: &File,
+    ) -> Option<u64> {
         self.expire();
         let mut buf = [0; patch::MAX_PATH];
         let bytes = memory::path(path, &mut buf);
@@ -141,7 +136,18 @@ impl Live {
         if !cpk::logical(name) {
             return None;
         }
-        let found = self.first_that_opens(name, self.candidates(name, host), log)?;
+        let loose =
+            || self.first_that_opens(name, candidates(name, host, self.vfs.as_deref()), log);
+        let found = match self.packs.get(name) {
+            Some(pack) => pack.select(
+                info,
+                loose,
+                |r| &r.file.path,
+                |file| self.first_that_opens(name, std::iter::once(file), log),
+                |reason| self.warn(name.as_bytes(), io::Error::other(reason), log),
+            ),
+            None => loose(),
+        }?;
         let Replacement {
             file,
             pin,
@@ -173,7 +179,11 @@ impl Live {
         if !cpk::logical(name) {
             return Ok(false);
         }
-        let mut candidates = self.candidates(name, host).peekable();
+        let merged = self.packs.get(name).and_then(merged::Pack::announced);
+        let mut candidates = merged
+            .into_iter()
+            .chain(candidates(name, host, self.vfs.as_deref()))
+            .peekable();
         if candidates.peek().is_none() {
             return Ok(false);
         }
@@ -208,27 +218,6 @@ impl Live {
         Ok(true)
     }
 
-    /// What may replace `name`, best first: the scripts' choices, then the `replace_cpk` roots.
-    fn candidates<'a>(
-        &'a self,
-        name: &'a str,
-        host: Option<&Host>,
-    ) -> impl Iterator<Item = Candidate> + 'a {
-        let scripts = host.map(|host| host.overrides(name)).unwrap_or_default();
-        let scripts = scripts.into_iter().map(|(call, path)| Candidate {
-            path,
-            source: Source::Script(call),
-        });
-        // Looked up only if no script's file opens.
-        let rooted = std::iter::once_with(move || {
-            Some(Candidate {
-                path: self.vfs.as_ref()?.resolve(name)?,
-                source: Source::Root,
-            })
-        });
-        scripts.chain(rooted.flatten())
-    }
-
     fn first_that_opens(
         &self,
         name: &str,
@@ -244,7 +233,11 @@ impl Live {
                 None => self
                     .open(&file.path)
                     .map(|(pin, len)| (pin, len, Instant::now())),
-            };
+            }
+            .and_then(|opened| {
+                file.check_len(opened.1)?;
+                Ok(opened)
+            });
             match opened {
                 Ok((pin, len, opened)) => {
                     return Some(Replacement {
