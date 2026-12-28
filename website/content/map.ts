@@ -61,6 +61,8 @@ export const GROUPS: Group[] = [
     { path: '/docs/ecosystem', name: 'Mod ecosystem', parts: ['docs/ECOSYSTEM.md'], about: 'Plugins and mods made for Sea, and how to add yours.' },
     { path: `${p}/skip-intro`, name: 'skip-intro', parts: ['plugins/skip-intro/README.md'], about: 'Goes straight past logos, opening movie and title screen. The plugin that comes with Sea.', demo: ['plugins', 'intro'] },
     { path: `${p}/environment`, name: 'environment', parts: ['plugins/environment/README.md'], about: 'Publishes wind, temperature, rain and more for other mods.' },
+    { path: `${p}/organic-aero`, name: 'organic-aero', parts: ['plugins/organic-aero/README.md'], about: 'Kicks, flight and bounce more like a real ball. A port of the mods by bobbitozx.' },
+    { path: `${p}/loose-ball`, name: 'loose-ball', parts: ['plugins/loose-ball/README.md'], about: 'Players fight for a loose ball. A port of the mod by bobbitozx.' },
     { path: `${p}/sdk-changelog`, name: 'SDK changelog', parts: ['crates/sea-sdk/CHANGELOG.md'], about: 'What changed in each version of sea-sdk.' },
   ] },
   { name: 'Inside Sea', pages: [

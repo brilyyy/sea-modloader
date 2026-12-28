@@ -1,0 +1,20 @@
+# Loose Ball 3.9. Read when the game starts; the overlay rewrites this file.
+# Values out of range are clamped and logged.
+[loose_ball]
+mode = 1                      # 0 off, 1 on, 2 randomized pass test
+detail = false                # debug recordings in sea.log
+reach = 20                    # longest run to the ball, 1..30 m
+last_defender_stays = true    # he keeps his place for a ball in front of him
+striker_stays_up = true       # he does not run back for a ball behind him
+let_it_run_out = true         # nobody chases a ball that is rolling out to his team
+sweeper_keeper = true         # the keeper goes when clearly first to it
+keeper_out = 23               # longest way of the keeper from his goal line, 12..30 m
+cut_passes = true             # one man goes to cut a ground pass
+cut_run = 10                  # how far he runs to cut it, 3..15 m
+mine = 0                      # fixed by the original, ignored
+stay = 0                      # fixed by the original, ignored
+send = true                   # fixed by the original, ignored
+speed = 30                    # fixed by the original, ignored
+keep = 3                      # fixed by the original, ignored
+take = 2                      # fixed by the original, ignored
+hold = true                   # fixed by the original, ignored

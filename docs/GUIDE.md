@@ -84,6 +84,8 @@ A coding agent can write it for you. Start the agent in the `sea` folder and tel
 |---|---|
 | [`skip-intro`](../plugins/skip-intro/README.md) | no logos, opening movie or title screen |
 | [`environment`](../plugins/environment/README.md) | wind, temperature and rain for other mods; build it from the source |
+| [`organic-aero`](../plugins/organic-aero/README.md) | kicks, flight and bounce more like a real ball, by bobbitozx; build it from the source |
+| [`loose-ball`](../plugins/loose-ball/README.md) | players fight for a loose ball, by bobbitozx; build it from the source |
 
 Its `config.toml` has all its settings.
 
@@ -121,6 +123,9 @@ This makes `sea.dll` and `sea-patcher.exe` in `target/x86_64-pc-windows-gnu/rele
 `-p match-log` gives `match_log.dll`.
 
 ## Credits and license
+
+[`organic-aero`](../plugins/organic-aero/README.md) is a port of [Organic Ball and Organic Aero](https://evoweb.uk/threads/update-3-0-live-random-deflections-and-soft-touch-organic-ball-organic-aero-a-new-ball-physics-system-for-pes-2021-fl-2026-27.108353/), and [`loose-ball`](../plugins/loose-ball/README.md) of
+[Loose Ball](https://evoweb.uk/threads/loose-ball-a-smarter-ai-who-fights-for-the-ball-an-attempt-to-remove-the-magnetization-where-one-player-gets-the-ball-and-the-other-just-watches.108470/), both by bobbitozx and shared with their permission.
 
 Sea was inspired by [sider](https://github.com/pes-modding/sider7). It shares no code with sider. Thanks to its authors.
 

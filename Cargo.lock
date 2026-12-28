@@ -215,6 +215,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
+name = "hookkit"
+version = "0.23.0"
+dependencies = [
+ "sea-sdk",
+ "windows-sys",
+]
+
+[[package]]
 name = "iced-x86"
 version = "1.22.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -281,6 +289,16 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+
+[[package]]
+name = "loose-ball"
+version = "0.23.0"
+dependencies = [
+ "arc-swap",
+ "hookkit",
+ "sea-sdk",
+ "toml",
+]
 
 [[package]]
 name = "luau0-src"
@@ -382,6 +400,16 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+
+[[package]]
+name = "organic-aero"
+version = "0.23.0"
+dependencies = [
+ "arc-swap",
+ "hookkit",
+ "sea-sdk",
+ "toml",
+]
 
 [[package]]
 name = "parking_lot"

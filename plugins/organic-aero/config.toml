@@ -1,0 +1,113 @@
+# Organic Ball 0.36 + Organic Aero 0.42, with their defaults.
+# Read when the game starts; the overlay rewrites this file. Values out of range are clamped and logged.
+
+[organic_ball]
+log = true                    # calibration log: the first 400 kicks in sea.log
+enabled = true                # master switch
+affects = 1                   # which kicks: 1 all, 2 passes, 3 crosses, 4 shots, 5 passes+crosses, 6 passes+shots, 7 crosses+shots, 8 none
+random_range = true           # each kick picks between from and to; false: the middle
+flight_variation = true       # vary the flight from kick to kick
+ball_values = true            # each match picks its own ball numbers
+calm = 30                     # aim error of passes and crosses against shots, 0..100 %
+pass_speed = 100              # speed of passes along the ground, 100 = as in the game, 80..130
+pass_speed_rain = 100         # the same in rain, 80..110
+lthr = 0.45                   # slower kicks are not logged, 0..2
+thr = 0.2                     # slower kicks are left alone, 0..5
+thv = 8                       # variation of the long-kick threshold, 0..100 %
+mis = 0                       # fixed by the original, ignored
+ugly = 0                      # fixed by the original, ignored
+extras = true                 # fixed by the original, ignored
+c5 = 2                        # fixed by the original, ignored
+spd_lo = 0                    # random speed from, 0..10 %
+spd_hi = 0                    # random speed to, 0..10 %
+yaw_lo = 0                    # aim error from, 0..2 (2 = 5.08 degrees)
+yaw_hi = 0                    # aim error to, 0..2
+t_spd = 1                     # kicks with the speed, 1..8 as affects
+t_yaw = 1                     # kicks with the aim error, 1..8 as affects
+t_mis = 1                     # kicks with the mishit, 1..8 as affects
+ac_lo = 1.5                   # curl boost share from, 0..2 (1 = 25 % of Aero's)
+ac_hi = 2                     # curl boost share to, 0..2
+ah_lo = 1.5                   # late hook share from, 0..2 (1 = 25 % of Aero's)
+ah_hi = 2                     # late hook share to, 0..2
+as_lo = 0.5                   # spin loss share from, 0..2 (1 = 25 % of Aero's)
+as_hi = 0.5                   # spin loss share to, 0..2
+ak_lo = 1.5                   # knuckle share from, 0..2 (1 = 25 % of Aero's)
+ak_hi = 2                     # knuckle share to, 0..2
+aw_lo = 0.5                   # late swerve share from, 0..2 (1 = 25 % of Aero's)
+aw_hi = 1                     # late swerve share to, 0..2
+t_ac = 1                      # kicks with the varied curl boost, 1..8 as affects
+t_ah = 1                      # kicks with the varied late hook, 1..8 as affects
+t_as = 1                      # kicks with the varied spin loss, 1..8 as affects
+t_ak = 1                      # kicks with the varied knuckle, 1..8 as affects
+t_aw = 1                      # kicks with the varied late swerve, 1..8 as affects
+bv_air_lo = 96                # air resistance from, 50..160 % of Aero's
+bv_air_hi = 104               # air resistance to, 50..160 % of Aero's
+bv_drag_lo = 96               # drag drop speed from, 50..160 % of Aero's
+bv_drag_hi = 104              # drag drop speed to, 50..160 % of Aero's
+bv_curl_lo = 85               # curl from, 50..160 % of Aero's
+bv_curl_hi = 115              # curl to, 50..160 % of Aero's
+bv_bnc_lo = 94                # bounce height from, 50..160 % of Aero's
+bv_bnc_hi = 105               # bounce height to, 50..160 % of Aero's
+bv_roll_lo = 80               # rolling friction from, 50..160 % of Aero's
+bv_roll_hi = 115              # rolling friction to, 50..160 % of Aero's
+bv_spin_lo = 80               # rolling spin from, 50..160 % of Aero's
+bv_spin_hi = 130              # rolling spin to, 50..160 % of Aero's
+bv_raw_lo = 99                # fixed by the original, ignored
+bv_raw_hi = 101               # fixed by the original, ignored
+bv_lift_lo = 90               # bounce lift from, 50..160 % of Aero's
+bv_lift_hi = 115              # bounce lift to, 50..160 % of Aero's
+bv_lift2_lo = 100             # small lift from, 50..160 % of Aero's
+bv_lift2_hi = 112             # small lift to, 50..160 % of Aero's
+bv_btr_lo = 70                # spin from bounce from, 50..160 % of Aero's
+bv_btr_hi = 140               # spin from bounce to, 50..160 % of Aero's
+bv_grip_lo = 70               # landing grip from, 50..160 % of Aero's
+bv_grip_hi = 150              # landing grip to, 50..160 % of Aero's
+bv_skid_lo = 70               # landing skid from, 50..160 % of Aero's
+bv_skid_hi = 140              # landing skid to, 50..160 % of Aero's
+bv_nat_lo = 75                # fixed by the original, ignored
+bv_nat_hi = 125               # fixed by the original, ignored
+
+[organic_aero]
+enabled = true                # master switch
+curl = 0                      # extra curl, -5..5 (0 = none)
+sdecay = 1                    # spin loss in flight, 0..5
+log = true                    # ball speed and spin in sea.log now and then
+bspin_lo = 0                  # grass grip from, 0..5
+bspin_hi = 3                  # grass grip to, 0..5
+bdamp = 0                     # hard landings bounce lower, 0..5
+bwet = 10                     # grass grips less when wet, 0..100 %
+bdev = 3                      # bounce deviation strength, 0..5
+bdc = 60                      # bounce deviation chance, 0..100 %
+bside = 5                     # bounce kick from sidespin, 0..5
+knuckle = 35                  # knuckle effect, 0..50
+swerve = 5                    # late swerve, 0..10
+hook = 1                      # late hook, 0..5
+phys = true                   # write the real ball values into the game
+rdrag = true                  # measured match ball air drag
+fool_t = 0.9                  # fixed by the original, ignored
+fool_d = 2                    # fixed by the original, ignored
+fool_q = 120                  # fixed by the original, ignored
+rbounce = true                # real pitch bounce
+wet = 0                       # wet pitch: 0 auto, 1 dry, 2 wet
+rain = 1                      # in rain: 1 real wet pitch, 2 soaked (the game's own)
+wind = 2                      # 0 off, 1 calm, 2 real matchday, 3 windy, 4 storm
+bite = 100                    # backspin bite, 100..200 %
+net = true                    # soft goal net
+p_air = 1.1                   # air resistance, x the game's, 0.10..3.00 (1 = the game's own)
+p_drag = 0.6                  # drag drop speed, x the game's, 0.10..3.00 (1 = the game's own)
+p_magnus = 0.7                # curl (game value), x the game's, 0.10..3.00 (1 = the game's own)
+p_bound = 0.84                # bounce height, x the game's, 0.10..1.17
+p_bcadd = 1.25                # bounce lift, x the game's, 0.10..3.00 (1 = the game's own)
+p_natb = 1.25                 # bounce lift (small), x the game's, 0.10..3.00 (1 = the game's own)
+p_base = 0.75                 # rolling friction (slow ball), x the game's, 0.10..3.00 (1 = the game's own)
+p_gd = 0.75                   # grass drag, x the game's, 0.10..3.00 (1 = the game's own)
+p_rtsmax = 1.3                # landing grip, x the game's, 0.10..3.00 (1 = the game's own)
+p_rtsrol = 1.25               # landing skid, x the game's, 0.10..3.00 (1 = the game's own)
+p_natrol = 0.85               # fixed by the original, ignored
+p_btr = 1.3                   # spin from bounce, x the game's, 0.10..3.00 (1 = the game's own)
+p_g1 = 2.5                    # rolling spin, x the game's, 0.10..3.00 (1 = the game's own)
+
+[hit]
+deflect = true                # deflections off bodies
+soft_touch = true             # keep control pop-ups low
+keeper_parry = true           # vary keeper parries (needs deflect)
