@@ -20,6 +20,42 @@ const STORE_LIMIT: usize = 64 * 1024;
 /// Largest integer a Luau number holds exactly.
 const EXACT: f64 = 9_007_199_254_740_992.0;
 
+const NAMES: [(&str, u8); 31] = [
+    ("Backspace", 0x08),
+    ("Enter", 0x0d),
+    ("Escape", 0x1b),
+    ("Space", 0x20),
+    ("PageUp", 0x21),
+    ("PageDown", 0x22),
+    ("End", 0x23),
+    ("Home", 0x24),
+    ("Left", 0x25),
+    ("Up", 0x26),
+    ("Right", 0x27),
+    ("Down", 0x28),
+    ("Insert", 0x2d),
+    ("Delete", 0x2e),
+    // The key right of 0, not the numpad's.
+    ("Minus", 0xbd),
+    // `VK_GAMEPAD_*`: the DLL reads these from XInput.
+    ("PAD_A", 0xc3),
+    ("PAD_B", 0xc4),
+    ("PAD_X", 0xc5),
+    ("PAD_Y", 0xc6),
+    ("PAD_RB", 0xc7),
+    ("PAD_LB", 0xc8),
+    ("PAD_LT", 0xc9),
+    ("PAD_RT", 0xca),
+    ("PAD_UP", 0xcb),
+    ("PAD_DOWN", 0xcc),
+    ("PAD_LEFT", 0xcd),
+    ("PAD_RIGHT", 0xce),
+    ("PAD_START", 0xcf),
+    ("PAD_BACK", 0xd0),
+    ("PAD_LS", 0xd1),
+    ("PAD_RS", 0xd2),
+];
+
 /// The Windows virtual-key code of a key name accepted by `ctx.key` and `[sea.overlay] key`.
 pub fn key_code(name: &str) -> Option<u8> {
     if let &[c @ (b'A'..=b'Z' | b'0'..=b'9')] = name.as_bytes() {
@@ -29,42 +65,20 @@ pub fn key_code(name: &str) -> Option<u8> {
         // Not `parse` alone: it also takes "+1" and "01".
         return (1..=12u8).find(|i| i.to_string() == n).map(|i| 0x6f + i);
     }
-    Some(match name {
-        "Backspace" => 0x08,
-        "Enter" => 0x0d,
-        "Escape" => 0x1b,
-        "Space" => 0x20,
-        "PageUp" => 0x21,
-        "PageDown" => 0x22,
-        "End" => 0x23,
-        "Home" => 0x24,
-        "Left" => 0x25,
-        "Up" => 0x26,
-        "Right" => 0x27,
-        "Down" => 0x28,
-        "Insert" => 0x2d,
-        "Delete" => 0x2e,
-        // The key right of 0, not the numpad's.
-        "Minus" => 0xbd,
-        // `VK_GAMEPAD_*`: the DLL reads these from XInput.
-        "PAD_A" => 0xc3,
-        "PAD_B" => 0xc4,
-        "PAD_X" => 0xc5,
-        "PAD_Y" => 0xc6,
-        "PAD_RB" => 0xc7,
-        "PAD_LB" => 0xc8,
-        "PAD_LT" => 0xc9,
-        "PAD_RT" => 0xca,
-        "PAD_UP" => 0xcb,
-        "PAD_DOWN" => 0xcc,
-        "PAD_LEFT" => 0xcd,
-        "PAD_RIGHT" => 0xce,
-        "PAD_START" => 0xcf,
-        "PAD_BACK" => 0xd0,
-        "PAD_LS" => 0xd1,
-        "PAD_RS" => 0xd2,
-        _ => return None,
-    })
+    let named = NAMES.iter().find(|(known, _)| *known == name);
+    named.map(|&(_, code)| code)
+}
+
+/// The name [`key_code`] takes for `code`.
+pub fn key_name(code: u8) -> Option<String> {
+    match code {
+        b'A'..=b'Z' | b'0'..=b'9' => Some(char::from(code).into()),
+        0x70..=0x7b => Some(format!("F{}", code - 0x6f)),
+        _ => {
+            let named = NAMES.iter().find(|&&(_, known)| known == code);
+            named.map(|&(name, _)| name.into())
+        }
+    }
 }
 
 /// `ctx.overlay.text`: whether the page changed.

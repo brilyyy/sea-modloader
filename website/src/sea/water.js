@@ -2,7 +2,8 @@
 import * as THREE from 'three'
 import { waveData, RIPPLES } from './sea.js'
 
-export const COLOURS = { trough: '#072C3B', base: '#0C4A63', crest: '#17798A', far: '#1A7C89', light: '#A9DDD9', cut: '#137A8C' }
+export const COLOURS = { trough: '#007A78', base: '#00A38D', crest: '#45D0BA', far: '#93E6D8', light: '#FFFFFF', cut: '#00817A' }
+export const NIGHT = { trough: '#041A2C', base: '#07304A', crest: '#12566B', far: '#1C5570', light: '#FFF1BD', cut: '#06344A' }
 const N = waveData.length
 const seaGLSL = /* glsl */ `
   uniform vec4 uWaves[${N}]; uniform vec4 uRipples[${RIPPLES}]; uniform float uTime;
@@ -68,7 +69,7 @@ export function createWater(canvas, sea) {
       for(int i=0;i<12;i++){ float d=dot(o,I[i]); if(d>a){b=a;a=d;A=I[i];}else b=max(b,d); }
       // five sides: distance to the plane that cuts the corner off, measured towards the five neighbours
       float side=-1.; for(int i=0;i<12;i++){ float k=dot(A,I[i]); if(k>.3&&k<.6) side=max(side,dot(o,normalize(I[i]-A*k))/a); }
-      vec3 n=normalize(vN), v=normalize(vec3(-vW.x,uEye-vW.y,-vW.z)), ink=vec3(.047,.165,.227), skin=vec3(.957,.969,.973);
+      vec3 n=normalize(vN), v=normalize(vec3(-vW.x,uEye-vW.y,-vW.z)), ink=vec3(.063,.149,.290), skin=vec3(.957,.969,.973);
       float w=fwidth(side)+.001, ws=fwidth(a-b)+.001; float m=max(1.-smoothstep(.255-w,.255+w,side),1.-smoothstep(.014,.014+ws*1.5,a-b));
       vec3 c=mix(skin,ink,m);
       c*=.78+.22*clamp(dot(n,normalize(vec3(.25,.7,-.55)))+.35,0.,1.);       // light from the horizon, behind the ball
@@ -77,6 +78,7 @@ export function createWater(canvas, sea) {
       c=mix(c,uLight,(1.-smoothstep(0.,.02,abs(under)))*.7);                  // wet line
       gl_FragColor=vec4(c,1.); }`), 3)
 
+  const uniform = { trough: u.uTrough, base: u.uBase, crest: u.uCrest, far: u.uFar, light: u.uLight, cut: u.uCut }
   let L, sink = 0
   /** CSS px of the canvas: { w, h, horizon, waterline, ball, lightX, dprMax } */
   function layout(l) {
@@ -101,6 +103,7 @@ export function createWater(canvas, sea) {
     toPage: (p) => { const s = u.uFocal.value / -p[2]; return { x: L.w / 2 + p[0] * s, y: L.waterline - u.uEye.value * L.ball + (u.uEye.value - p[1]) * s, size: s } },
     /** 0 = floating in front of the open sea, 1 = eyes at the waterline; returns the horizon in CSS px */
     setSink(v) { sink = Math.min(1, Math.max(0, v)); return aim() },
+    setNight(on) { for (const [name, hex] of Object.entries(on ? NIGHT : COLOURS)) uniform[name].value.setStyle(hex, THREE.LinearSRGBColorSpace) },
     showBall(on) { ball.visible = on },
     get homeZ() { return -(u.uNear.value + depth) },
     render({ p, q, t }) {

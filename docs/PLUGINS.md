@@ -81,7 +81,8 @@ mods = ["native:snow"]   # the mod is active here, and its plugin.dll may run
 If a mod is listed without `native:`, its `plugin.dll` is logged and not loaded. Changes need a game
 restart. A plugin is never reloaded or unloaded. `sea/sea.log` says `[snow] plugin loaded`. If a plugin is refused, the log
 says `plugin refused:` and the reason. The reasons are: another ABI major version, no entry point, or the constructor
-returned `None` or panicked. The game continues either way.
+returned `None` or panicked. The game continues either way. The bar at the start of the game and the last page of the overlay name the
+plugins that were refused or stopped.
 
 ## Events
 
@@ -240,13 +241,17 @@ fn blocks(host: &Host) -> Result<(), Error> {
 | `read(address, &mut buf)` | copy; an unreadable address is an error |
 | `write(address, &bytes)` | also read-only and code pages; protection is restored |
 | `hook(address, pattern, detour, &ORIGINAL)` | permanent inline hook, other threads suspended |
+| `patch(address, pattern, &bytes)` | replaces code, such as one `call`, if `pattern` still matches there; other threads suspended |
+| `near(address, &code)` | puts at most 4,096 bytes of code in a new executable page that a `rel32` at `address` reaches, and gives its address |
 
-`crates/sea-sdk/examples/hook_own.rs` uses all of them. A hook needs:
+`crates/sea-sdk/examples/hook_own.rs` uses all of them. `patch` and `near` came with ABI 1.5 (Sea 0.23.0). For `patch`, `pattern` and
+`bytes` have the same length. A hook needs:
 
 - a pattern of at least 14 bytes that matches at `address`, all inside one 4 KiB page
 - no jump, call or return in the first instructions (the ones that cover those 14 bytes)
 
-There are no patch groups yet. A hook cannot be removed.
+A hook cannot be removed while the plugin runs. If the plugin is refused, Sea takes back its hooks and patches, the last first. It leaves a
+place that something else has changed since, and says so in the log. What `write` changed stays.
 
 ## What a plugin can break
 
@@ -263,5 +268,5 @@ Everything. In particular:
 ## ABI
 
 `sea_sdk::abi` is the whole contract. It holds `repr(C)` records that start with their size. New fields come only
-at the end. A plugin has one export, `sea_plugin`. The version is 1.4. A plugin built with `sea-sdk` 0.2.0 has ABI 1.4, and an older Sea refuses it. A plugin keeps working with a newer Sea of the
+at the end. A plugin has one export, `sea_plugin`. The version is 1.5. A plugin built with `sea-sdk` 0.3.0 has ABI 1.5, and an older Sea refuses it. A plugin keeps working with a newer Sea of the
 same major version. There is no C header yet.

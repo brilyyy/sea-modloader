@@ -118,6 +118,9 @@ fn poll() {
         // Asked every time: a reload may subscribe later.
         let host = prepare::host().filter(|host| host.listens_score());
         let badge = present::badge();
+        if badge && let Some(host) = prepare::host() {
+            crate::overlay::set_failed(&host.failed_plugins());
+        }
         if (probe || badge || host.is_some())
             && let Some(state) = sample(base, &mut dropped)
         {

@@ -58,6 +58,18 @@ mod app {
     }
     const BASE: u64 = 0xbaad_f00d_f00d_beef;
 
+    /// What the plugin that refuses to load changes first.
+    #[unsafe(naked)]
+    extern "C" fn spare(n: u64) -> u64 {
+        naked_asm!(
+            "mov rax, 0xbaadf00dcafef00d",
+            ".byte 0x0f, 0x1f, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00",
+            "add rax, rcx",
+            "ret",
+        )
+    }
+    const SPARE: u64 = 0xbaad_f00d_cafe_f00d;
+
     fn folder() -> PathBuf {
         std::env::current_exe().unwrap().parent().unwrap().into()
     }
@@ -140,7 +152,7 @@ mod app {
         });
         let root = here.join("plugin-test");
         let _ = fs::remove_dir_all(&root);
-        let ids = ["example", "hooker", "garbage", "noentry"];
+        let ids = ["example", "hooker", "garbage", "noentry", "refuser"];
         let mut mods = Vec::new();
         for id in ids {
             let folder = root.join("mods").join(id);
@@ -168,6 +180,11 @@ mod app {
             system.join("System32").join("version.dll"),
             mods[3].1.join("plugin.dll"),
         )?;
+
+        fs::copy(here.join("hook_own.dll"), mods[4].1.join("plugin.dll"))?;
+        fs::write(mods[4].1.join("config.toml"), "refuse = true")?;
+        let spared = black_box(spare as extern "C" fn(u64) -> u64);
+        check(spared(1) == SPARE + 1, "spare before the hook")?;
 
         let call = black_box(target as extern "C" fn(u64) -> u64);
         check(call(1) == BASE + 1, "target before the hook")?;
@@ -208,6 +225,22 @@ mod app {
         unsafe { VirtualQuery(MARKER.as_ptr().cast(), &mut info, size_of_val(&info)) };
         check(info.Protect == PAGE_READONLY, "protection restored")?;
 
+        // The DLLs of an older ABI have no such changes to take back.
+        if abi >= 2 {
+            until(&lines, "[refuser] near [c3], in reach true", 1)?;
+            until(
+                &lines,
+                "[refuser] patch: the bytes are not the expected ones",
+                1,
+            )?;
+            until(
+                &lines,
+                &format!("[refuser] changed {:x}", SPARE - 1 + 1000),
+                1,
+            )?;
+            until(&lines, "[refuser] plugin refused: it refused to load", 1)?;
+            check(spared(1) == SPARE + 1, "its changes are taken back")?;
+        }
         if abi >= 1 {
             until(&lines, "[hooker] served Some(\"theirs\") None", 1)?;
             until(&lines, "[hooker] image: runtime error: x must be 0 to 1", 1)?;
@@ -317,6 +350,15 @@ mod app {
         until(&lines, "[example] F6 pressed 2 times", 1)?;
         check(count(&lines, "file a/two") == 0, "no events after a panic")?;
         check(call(2) == BASE + 1002, "its hook stays")?;
+        let failed = host.failed_plugins();
+        for id in ["hooker", "garbage", "noentry"] {
+            check(failed.iter().any(|f| &**f == id), "a plugin that is off")?;
+        }
+        check(!failed.iter().any(|f| &**f == "example"), "one that runs")?;
+        check(
+            abi < 2 || failed.len() == 4,
+            "the one that refused to load is off too",
+        )?;
         say("PASS");
         Ok(())
     }

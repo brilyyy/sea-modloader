@@ -2,21 +2,14 @@ import { Link } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { groups, RELEASE } from '@/lib/site'
 import { useSeen } from '@/lib/use-seen'
+import { Animal } from './animal'
 import { Logo } from './logo'
 import { Name } from './name'
-import { Seabed } from './seabed'
 
-export function Footer({ landing }: { landing: boolean }) {
+export function Footer() {
   const footer = useRef<HTMLElement>(null)
   const seen = useSeen(footer)
   return (
-    <>
-      {!landing && (
-        <div className="sand-edge" aria-hidden="true">
-          <img src="/sand-edge.svg" alt="" className="max-sm:hidden" />
-          <img src="/sand-edge-small.svg" alt="" className="sm:hidden" />
-        </div>
-      )}
       <footer ref={footer} className={`site-footer ${seen ? 'awake' : ''}`}>
         <div className="foot">
           <div className="flex flex-col gap-4">
@@ -50,8 +43,9 @@ export function Footer({ landing }: { landing: boolean }) {
           </nav>
         </div>
         <p className="copyright"><Name /></p>
-        <Seabed />
+        <Animal name="anemone" width={96} className="one" />
+        <Animal name="scallop" width={84} className="two" />
+        <Animal name="urchin" width={76} className="three" />
       </footer>
-    </>
   )
 }

@@ -319,7 +319,7 @@ impl Settings {
             let value = item.shown(&item.value(stored(&item.key).as_ref()));
             let _ = writeln!(list, "{mark} {:width$}{value}", item.label);
         }
-        list.push_str("Up/Down choose, Left/Right change");
+        list.push_str("{key:Up}/{key:Down} choose, {key:Left}/{key:Right} change");
         if rows < self.items.len() {
             let _ = write!(list, " ({} of {})", self.selected + 1, self.items.len());
         }

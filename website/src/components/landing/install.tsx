@@ -1,14 +1,14 @@
 import { RELEASE } from '@/lib/site'
+import { Button } from '../ui/button'
 import { Section } from './section'
 
 export function Install() {
   return (
     <Section
       id="install"
-      name="Install"
       title="Install"
-      stretch={66}
-      size={33}
+      name="Install"
+      animal={['anemone', 150]}
       about={
         <>
           <p>Sea works with one build of <code>FL_2027.exe</code>, the one with 461,007,872 bytes.</p>
@@ -17,10 +17,12 @@ export function Install() {
       }
     >
       <div className="demo">
+        <Button asChild className="mb-8"><a href={RELEASE}>Download</a></Button>
+        {/* the same steps as in docs/GUIDE.md */}
         <ol className="steps">
-          <li><a href={RELEASE}>Download the release</a> and close the game.</li>
-          <li>Put the <code>sea</code> folder and <code>sea-patcher.exe</code> next to <code>FL_2027.exe</code>, and <code>sea.dll</code> inside <code>sea</code>.</li>
-          <li>Run <code>sea-patcher.exe status</code>. It should say <code>original</code>.</li>
+          <li>Close the game. Copy what is in the zip next to <code>FL_2027.exe</code>: the folder <code>sea</code> and <code>sea-patcher.exe</code>.</li>
+          <li>Open that folder in File Explorer, click the address bar, type <code>cmd</code> and press Enter.</li>
+          <li>Run <code>sea-patcher.exe status</code>. It must say <code>original</code>. If it says <code>sider-installed</code>, restore the original exe first: Sea does not install over sider.</li>
           <li>Run <code>sea-patcher.exe install</code>. It keeps a copy of your exe.</li>
           <li>Start the game. <code>sea/sea.log</code> tells you if Sea is running.</li>
         </ol>

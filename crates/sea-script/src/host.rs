@@ -286,6 +286,11 @@ impl Host {
         self.shared.published.load().pages.get(index).cloned()
     }
 
+    /// The mods whose plugin was refused or stopped.
+    pub fn failed_plugins(&self) -> Vec<Arc<str>> {
+        self.shared.published.load().failed.clone()
+    }
+
     /// The images scripts have set, in drawing order. No lock.
     pub fn images(&self) -> Arc<[Sprite]> {
         self.shared.published.load().images.clone()
@@ -355,6 +360,7 @@ fn new_shared(mods: &[(String, PathBuf)], plugins: bool) -> Shared {
         id: id.as_str().into(),
         script: Part::default(),
         plugin: Part::default(),
+        failed: None,
     });
     Shared {
         bus: Bus::new(ids, plugins),

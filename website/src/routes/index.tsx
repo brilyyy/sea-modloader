@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useRef, useState } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { DepthWater } from '@/components/landing/depth-water'
 import { DemoSection } from '@/components/landing/demo-section'
 import { Documents } from '@/components/landing/documents'
@@ -18,12 +18,13 @@ function Landing() {
   useScene(landing, paused)
   const prose = useProse()
   return (
-    <main id="content" tabIndex={-1} ref={landing} className={`sea-page landing ${paused ? 'paused' : ''}`} {...prose}>
+    <main id="content" tabIndex={-1} ref={landing} className={`landing ${paused ? 'paused' : ''}`} {...prose}>
       <div className="depth" />
       <div className="sky" />
       <Hero paused={paused} togglePause={() => setPaused(!paused)} />
       <div className="line" aria-hidden="true">
         <i />
+        <span className="puff">{[-2, -1, 0, 1, 2].map((n) => <b key={n} style={{ '--n': n } as CSSProperties} />)}</span>
         <img className="diver" src="/ball.svg" alt="" />
       </div>
       <Make paused={paused} />

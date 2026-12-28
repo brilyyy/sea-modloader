@@ -19,7 +19,7 @@ export function winner({ cells, order, tab }) {
 const skipped = (s) => s.cells[0].slice(0, winner(s)?.layer ?? 3).includes(EMPTY)
 
 export default {
-  id: 'files', height: TOP + 4 * ROW, title: 'Swap a game file', stretch: 150, size: 22, stop: 'Files',
+  id: 'files', height: TOP + 4 * ROW, title: 'Swap a game file',
   text: "Put a file in your mod's folder under the path the game uses, and the game loads <b>yours</b>. The original CPK stays untouched.",
   link: ['Replacing a file', '/docs/scripting/replacing-a-file'],
   tabs: [['one', 'One mod'], ['two', 'Two mods'], ['empty', 'Empty file'], ['new', 'New file']],

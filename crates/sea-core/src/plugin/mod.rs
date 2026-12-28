@@ -3,8 +3,9 @@
 
 mod services;
 
+use crate::patch::hook;
 use sea_script::{Native, PluginEvent, Receive};
-use sea_sdk::abi::{self, EventRecord, PluginRecord, Str};
+use sea_sdk::abi::{self, EventRecord, HostRecord, PluginRecord, Str};
 use std::{
     cell::RefCell,
     io,
@@ -26,6 +27,35 @@ struct Context {
     folder: String,
     config: String,
     error: RefCell<String>,
+    /// The code the plugin changed, while it loads. `None` afterwards.
+    changes: RefCell<Option<Vec<Change>>>,
+}
+
+/// Code of the game that a plugin replaced.
+struct Change {
+    address: usize,
+    old: Vec<u8>,
+    new: Vec<u8>,
+}
+
+impl Context {
+    fn changed(&self, change: Change) {
+        if let Some(changes) = &mut *self.changes.borrow_mut() {
+            changes.push(change);
+        }
+    }
+
+    /// Puts back what a refused plugin changed, the last first. The DLL and its pages stay: a
+    /// thread of the game may be in them.
+    fn take_back(&self, changes: Vec<Change>) {
+        for Change { address, old, new } in changes.into_iter().rev() {
+            // SAFETY: the bytes that were there before, if nobody else changed them since.
+            if let Err(e) = unsafe { hook::patch_at(address, &new, &old) } {
+                self.native
+                    .log(&format!("change at {address:x} not taken back: {e}"));
+            }
+        }
+    }
 }
 
 struct Loaded {
@@ -57,8 +87,21 @@ fn open(native: &Rc<Native>) -> Result<Loaded, String> {
         folder: folder.into(),
         config,
         error: RefCell::default(),
+        changes: RefCell::new(Some(Vec::new())),
     }));
     let host = Box::leak(Box::new(services::host_record(context)));
+    // SAFETY: the leaked context above, only shared from here on.
+    let context: &Context = unsafe { &*host.ctx.cast() };
+    let loaded = start(native, host);
+    let changes = context.changes.take().unwrap_or_default();
+    if loaded.is_err() {
+        context.take_back(changes);
+    }
+    loaded
+}
+
+/// Loads the DLL and lets it start.
+fn start(native: &Native, host: &'static HostRecord) -> Result<Loaded, String> {
     let entry = entry_point(&native.folder.join("plugin.dll"))?;
     let mut out: *const PluginRecord = null();
     // SAFETY: a whole host record that lives for ever and a valid output.

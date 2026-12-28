@@ -141,7 +141,42 @@ fn parity(host: &Host) -> Result<(), Error> {
     Ok(())
 }
 
-export_plugin!(|host: &Host| match start(host) {
+/// Changes the function and refuses, so that Sea takes both changes back.
+fn refuse(host: &Host) -> Result<(), Error> {
+    // mov rax, imm64 / 8 bytes of nop / add rax, rcx / ret
+    let pattern = "48 b8 0d f0 fe ca 0d f0 ad ba 0f 1f 84 00 00 00 00 00 48 01 c8 c3";
+    // SAFETY: the loader built these bytes for this test, and nothing else runs them now.
+    unsafe {
+        let target = host.find(pattern)?;
+        let page = host.near(target, &[0xc3])?;
+        let mut byte = [0];
+        host.read(page, &mut byte)?;
+        host.log(&format!(
+            "near {byte:x?}, in reach {}",
+            target.abs_diff(page) < i32::MAX as usize
+        ));
+        // `sub` for `add`.
+        host.patch(target + 18, "48 01 c8", &[0x48, 0x29, 0xc8])?;
+        if let Err(e) = host.patch(target + 18, "48 01 c8", &[0x90; 3]) {
+            host.log(&format!("patch: {e}"));
+        }
+        host.hook(
+            target,
+            &pattern[..18 * 3 - 1],
+            detour as Target as *const (),
+            &ORIGINAL,
+        )?;
+        let call: Target = std::mem::transmute(target);
+        host.log(&format!("changed {:x}", call(1)));
+    }
+    Err(Error("refused as asked".into()))
+}
+
+export_plugin!(|host: &Host| match if host.config() == "refuse = true" {
+    refuse(host)
+} else {
+    start(host)
+} {
     Ok(()) => Some(HookOwn),
     Err(e) => {
         host.log(&e.0);

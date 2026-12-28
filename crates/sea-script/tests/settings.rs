@@ -85,7 +85,7 @@ fn page_keys_callback_and_saved_values() {
          end)"
     ));
     let (host, rx) = s.start(true);
-    let hint = "Up/Down choose, Left/Right change";
+    let hint = "{key:Up}/{key:Down} choose, {key:Left}/{key:Right} change";
     assert_eq!(
         page(&host),
         format!("> Volume  0.2\n  night   off\n  Style   a\n{hint}")
@@ -278,5 +278,10 @@ fn documentation_settings_example() {
     };
     s.file("a/main.luau", block("luau"));
     let (host, _rx) = s.start(true);
-    assert_eq!(page(&host), block("text").trim_end());
+    // The document shows the default keys.
+    let mut shown = page(&host);
+    for (tag, key) in [("Up", "I"), ("Down", "K"), ("Left", "J"), ("Right", "L")] {
+        shown = shown.replace(&format!("{{key:{tag}}}"), key);
+    }
+    assert_eq!(shown, block("text").trim_end());
 }

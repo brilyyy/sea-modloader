@@ -1,5 +1,6 @@
 import { useRouter } from '@tanstack/react-router'
 import type { MouseEvent, SyntheticEvent } from 'react'
+import { copyFrom } from './copy'
 import { loadPage } from './pages'
 import { isPage, pageAt } from './site'
 
@@ -16,11 +17,8 @@ export function useProse() {
   }
   const onClick = (event: MouseEvent) => {
     const copy = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-copy]')
-    if (copy && !copy.closest('.demo')) {
-      void navigator.clipboard.writeText(copy.closest('figure')!.querySelector('pre')!.textContent ?? '').then(() => {
-        copy.textContent = 'Copied'
-        setTimeout(() => (copy.textContent = 'Copy'), 2000)
-      })
+    if (copy) {
+      void copyFrom(copy, copy.closest('figure')!.querySelector('pre')!.textContent ?? '')
       return
     }
     const href = address(event)

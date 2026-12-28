@@ -15,7 +15,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { name: 'color-scheme', content: 'dark' },
+      { name: 'color-scheme', content: 'light dark' },
       // one match alone is the root answering for an unknown address
       { title: matches.length === 1 ? 'There is no page here | Sea' : 'Sea, a mod loader for FL_2027' },
       { name: 'description', content: 'Change files, rules and matches in FL_2027 while the game runs. Write the mods yourself or let your coding agent do it.' },
@@ -26,12 +26,12 @@ export const Route = createRootRoute({
       { property: 'og:image', content: `${SITE}/social.png` },
       { property: 'og:image:width', content: '1200' },
       { property: 'og:image:height', content: '630' },
-      { property: 'og:image:alt', content: 'Sea. Endless modding possibilities.' },
+      { property: 'og:image:alt', content: 'Sea. Stick a mod on it. Peel it off again.' },
       { name: 'twitter:card', content: 'summary_large_image' },
     ],
     links: [
-      { rel: 'preload', href: '/fonts/anybody.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
-      { rel: 'preload', href: '/fonts/atkinson.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
+      { rel: 'preload', href: '/fonts/bowlby.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
+      { rel: 'preload', href: '/fonts/familjen.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
       { rel: 'stylesheet', href: styles },
       { rel: 'icon', href: '/logo.svg', type: 'image/svg+xml' },
     ],
@@ -42,7 +42,7 @@ export const Route = createRootRoute({
 })
 
 function Document({ children }: { children: ReactNode }) {
-  // the depth of the page: colour of the water and width of the letters, and they glide from one to the next
+  // the depth of the page: the colour of the water, and it glides from one to the next
   const d = useRouterState({ select: (s) => depthOf(trimSlash(s.location.pathname)) })
   return (
     <html lang="en" style={at(d)}>
@@ -50,7 +50,7 @@ function Document({ children }: { children: ReactNode }) {
         <HeadContent />
         {/* without JavaScript: no buttons that would do nothing, and the header links on every width */}
         <noscript>
-          <style>{'.js-only,[data-copy]{display:none!important}.main-nav{display:flex!important;margin-left:auto}.brandless .logo{visibility:visible!important;opacity:1!important}.site-header.landing{position:absolute!important;background:none!important}.demo .value{border:0;background:none;padding:0}.demo .value,.demo .mark{pointer-events:none}.demo .beside>.codes{grid-row:1/span 6}.chart .bar{transform:none!important}.sand-name :is(.tide,.drop){transform:none!important;opacity:1!important}'}</style>
+          <style>{'.js-only,[data-copy]{display:none!important}.main-nav{display:flex!important;margin-left:auto}.demo .value{border:0;background:none;padding:0}.demo .value,.demo .mark{pointer-events:none}.demo .beside>.codes{grid-row:1/span 6}.chart .bar{transform:none!important}.name .tide{transform:none!important}.taken{margin:10px 90px 0 0}'}</style>
         </noscript>
       </head>
       <body>
@@ -62,7 +62,6 @@ function Document({ children }: { children: ReactNode }) {
 }
 
 function Layout() {
-  const landing = useRouterState({ select: (s) => trimSlash(s.location.pathname) === '/' })
   return (
     <LazyMotion features={loadMotion} strict>
       <MotionConfig reducedMotion="user" transition={{ ...ENTER, layout: SPRING }}>
@@ -70,7 +69,7 @@ function Layout() {
           <a href="#content" className="skip-link">Skip to the content</a>
           <Header />
           <Outlet />
-          <Footer landing={landing} />
+          <Footer />
         </Overlays>
       </MotionConfig>
     </LazyMotion>

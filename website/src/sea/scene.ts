@@ -15,12 +15,13 @@ function hasWebGL() {
 export function mountScene(landing: HTMLElement): Scene | null {
   if (!hasWebGL()) return null
   const $ = <T extends Element>(selector: string) => landing.querySelector<T>(selector)!
-  const hero = $<HTMLElement>('.hero'), h1 = $<HTMLElement>('h1'), sky = $<HTMLElement>('.sky'), diver = $<HTMLElement>('.diver')
-  const small = matchMedia('(max-width:1023px)'), calm = matchMedia('(prefers-reduced-motion: reduce)')
+  const hero = $<HTMLElement>('.hero'), page = $<HTMLElement>('.spread'), sky = $<HTMLElement>('.sky'), diver = $<HTMLElement>('.diver'), line = $<HTMLElement>('.line')
+  const small = matchMedia('(max-width:1023px)'), calm = matchMedia('(prefers-reduced-motion: reduce)'), night = matchMedia('(prefers-color-scheme: dark)')
   const canvas = document.createElement('canvas') // our own, so that a new visit starts with a new WebGL context
   $('.water').append(canvas)
   const sea = createSea()
   const water = createWater(canvas, sea)
+  water.setNight(night.matches)
 
   const px = (name: string) => {
     const probe = document.createElement('div')
@@ -39,12 +40,8 @@ export function mountScene(landing: HTMLElement): Scene | null {
   const layout = () => {
     S = { w: hero.clientWidth, waterline: px('--waterline'), horizon: px('--horizon'), ball: px('--ball'), lightX: px('--line') }
     water.layout({ ...S, h: S.waterline + 90, dprMax: small.matches ? 1.5 : 2 })
-    // the ball's room: from the end of the headline's last line to the edge of the screen
-    const range = document.createRange()
-    range.selectNodeContents(h1)
-    const rects = [...range.getClientRects()].filter((r) => r.width > 0)
-    // on small screens every line counts, otherwise all lines end left of the ball anyway
-    const end = Math.max(0, ...rects.map((r) => r.right))
+    // the ball's room: from the edge of the album to the edge of the screen
+    const end = page.getBoundingClientRect().right
     const left = end + S.ball / 2 + 4, right = S.w - S.ball / 2 - 2, fresh = home === undefined
     home = water.toSea(S.lightX) as number
     reach = Math.max(1, Math.min(S.lightX - left, right - S.lightX)) / 1.25 / S.ball
@@ -75,6 +72,8 @@ export function mountScene(landing: HTMLElement): Scene | null {
     const half = innerHeight / 2 - diver.offsetHeight / 2
     const k = Math.min(1, Math.max(0, 1 - (document.documentElement.scrollHeight - innerHeight - scrollY) / (innerHeight * 0.6)))
     diver.style.top = k ? `${half + k * k * (3 - 2 * k) * (innerHeight - half)}px` : ''
+    // an attribute, because React writes the classes
+    landing.toggleAttribute('data-landed', line.getBoundingClientRect().bottom - diver.getBoundingClientRect().bottom < 2)
   }
 
   // the drawn ball takes place, size and tilt of the floating one, then sinks along the line
@@ -134,6 +133,7 @@ export function mountScene(landing: HTMLElement): Scene | null {
   addEventListener('scroll', land, listen)
   addEventListener('resize', land, listen)
   calm.addEventListener('change', run, listen)
+  night.addEventListener('change', () => { water.setNight(night.matches); run() }, listen)
 
   layout()
   const resize = new ResizeObserver(() => {
@@ -149,6 +149,7 @@ export function mountScene(landing: HTMLElement): Scene | null {
   run()
   canvas.classList.add('on')
   document.documentElement.classList.add('live')
+  land() // the page may open further down
 
   return {
     setPaused(next) {
@@ -162,6 +163,7 @@ export function mountScene(landing: HTMLElement): Scene | null {
       visible.disconnect()
       diver.getAnimations().forEach((a) => a.cancel())
       diver.style.top = ''
+      landing.removeAttribute('data-landed')
       water.dispose()
       water.renderer.forceContextLoss()
       canvas.remove()

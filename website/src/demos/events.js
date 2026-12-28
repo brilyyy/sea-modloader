@@ -6,7 +6,7 @@ const LAST = 90
 const minuteOn = (s) => (s.minute >= LAST ? s : { ...s, minute: s.minute + 1, play: s.play && s.minute + 1 < LAST })
 
 export default {
-  id: 'events', height: 260, title: 'React to every goal', stretch: 108, size: 25, stop: 'Events',
+  id: 'events', height: 260, title: 'React to every goal',
   text: 'Your script hears about each goal and each minute, and can answer with text, a picture or a sound. Players open its text page with Space.',
   link: ['Score and clock', '/docs/scripting/score-and-clock'],
   tabs: [['score', 'Goals and clock'], ['key', 'A saved value']],

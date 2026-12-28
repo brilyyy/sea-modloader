@@ -34,7 +34,11 @@ The site expects to be served from the root of its address.
 |---|---|
 | `content/` | build time: Markdown to HTML, search index, 404.html |
 | `src/` | the site; `src/sea/` is the water and the floating ball, `src/demos/` the demos (rules and drawing, no React) |
-| `public/` | pictures and fonts, served as they are |
+| `public/` | pictures and fonts, served as they are; `game/` has pictures from the game, only cropped |
+
+How it looks and why: [DESIGN.md](DESIGN.md).
+
+`public/hero-still-*.webp` and `public/demos/` are stills of the water and of the demos, for the time before the scripts run. Make them again when their colours change.
 
 The fonts are subsets (Latin and the characters of the documents) as WOFF2; their licences are next to them in `public/fonts/`.
 A character outside the subset is shown in a system font.
@@ -53,6 +57,6 @@ A character outside the subset is shown in a system font.
 | `marked` | reads the Markdown, at build time only |
 | `typescript`, `oxlint`, `@types/*` | checks |
 
-Interface motion uses [Motion](https://motion.dev/docs/react) (`m` components under `LazyMotion`, features loaded late, reduced motion from the reader's setting). The three.js sea, the water of the depths (`src/sea/depth-water.js`) and the drawings of the demos have their own frame loops.
+Interface motion uses [Motion](https://motion.dev/docs/react) (`m` components under `LazyMotion`, features loaded late, reduced motion from the reader's setting). The three.js sea, the sticker that can be peeled (`src/components/landing/peel.tsx`), the water of the depths (`src/sea/depth-water.js`) and the drawings of the demos have their own frame loops.
 
 The build also writes each document as Markdown (`/docs/<name>.md`) and `/llms.txt`.

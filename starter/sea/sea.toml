@@ -2,7 +2,7 @@
 
 [sea]
 # The Sea version this file was written for. Sea warns in sea.log when it does not fit.
-version = "0.22.0"
+version = "0.23.0"
 # Active mods (folders in sea/mods). If two change the same thing, the first one wins.
 # Write "native:<id>" to also let the mod's plugin.dll run, with full access to your computer.
 mods = []

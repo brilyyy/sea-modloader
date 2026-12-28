@@ -2,6 +2,14 @@
 
 What changed in each version of `sea-sdk`, newest first. Its version is not the version of Sea.
 
+## 0.3.0 (2026-12-29)
+
+Plugin ABI 1.5: a plugin built with it needs Sea 0.23.0 or newer.
+
+- `Host::patch`: replaces code that `Host::hook` cannot, with the other threads suspended.
+- `Host::near`: puts code in an executable page that a `rel32` reaches.
+- Sea takes back the hooks and patches of a plugin that refuses to load.
+
 ## 0.2.0 (2026-12-29)
 
 Plugin ABI 1.4: a plugin built with it needs Sea 0.22.0 or newer.

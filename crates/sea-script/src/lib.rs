@@ -29,7 +29,7 @@ pub use media::{Bitmap, Placement, Sprite};
 pub use native::{Native, PluginEvent, Receive};
 pub use rules::{Committed, Decided, GAME_KEYS, SETTINGS};
 pub use shared::{Keys, Page, REPLACE_FOLDERS};
-pub use ui::key_code;
+pub use ui::{key_code, key_name};
 pub use uniform::Uniform;
 pub use video::Fixture;
 pub use vm::UiEdit;

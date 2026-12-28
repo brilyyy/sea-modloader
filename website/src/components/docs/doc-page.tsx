@@ -54,11 +54,15 @@ function Copy({ page }: { page: Page }) {
   const [done, setDone] = useState('')
   const markdown = `# ${page.title}\n\n${page.markdown.replace(/^##? .*\n+/, '')}`
   const prompt = `Read sea/AGENTS.md first. Then use this page of the Sea docs:\n\n${markdown}\n\nMake a mod that `
-  const copy = (what: string, text: string) => void navigator.clipboard.writeText(text).then(() => { setDone(what); setTimeout(() => setDone(''), 2500) })
+  const copy = async (what: string, text: string) => {
+    try { await navigator.clipboard.writeText(text); setDone(what) } catch { setDone('blocked') }
+    setTimeout(() => setDone(''), 2500)
+  }
   return (
     <p className="copy-page js-only" aria-live="polite">
       <button type="button" onClick={() => copy('agent', prompt)}>{done === 'agent' ? 'Copied. Paste it and say what you want' : 'Copy for your agent'}</button>
       <button type="button" onClick={() => copy('markdown', markdown)}>{done === 'markdown' ? 'Copied' : 'Copy as Markdown'}</button>
+      {done === 'blocked' && <span>Your browser did not allow it.</span>}
     </p>
   )
 }

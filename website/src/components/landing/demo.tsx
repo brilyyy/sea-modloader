@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type Rea
 import { toml } from '@tanstack/highlight/languages/toml'
 import { highlighter, luau } from '../../../content/highlight.ts'
 import type { Code, Demo as Module, DemoData, Mark, State, View } from '@/demos/types.ts'
+import { copyFrom } from '@/lib/copy'
 import { benchmark } from '@/lib/site'
 import { useFade } from '@/lib/use-fade'
 import { Tabs } from './tabs'
@@ -145,7 +146,7 @@ export function Demo({ data, paused = false, above, steps, picture }: Props) {
         <div className="picture" style={{ height }}>
           {data.still !== false && <picture>
             <source media="(max-width:640px)" srcSet={`/demos/${id}-small.webp`} />
-            <img className="still" src={`/demos/${id}.webp`} alt="" width={data.beside ? 488 : 864} height={height} loading="lazy" />
+            <img className="still" src={`/demos/${id}.webp`} alt="" width={data.beside ? 398 : 774} height={height} loading="lazy" />
           </picture>}
           <canvas aria-hidden="true" />
           <div data-part="marks">{view.marks.map((m, i) => <Label key={m.act ? `${m.act}.${m.arg}` : i} mark={m} />)}</div>
@@ -199,11 +200,7 @@ function CodeBox({ file, lang, code }: Code) {
   const parts = code.split(/(‹[^›]*›)/)
   const copy = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation() // the file as it is, not as it looks
-    const button = e.currentTarget
-    void navigator.clipboard?.writeText(code.replace(new RegExp(VALUE, 'g'), '$3')).then(() => {
-      button.textContent = 'Copied'
-      setTimeout(() => (button.textContent = 'Copy'), 2000)
-    })
+    void copyFrom(e.currentTarget, code.replace(new RegExp(VALUE, 'g'), '$3'))
   }
   return (
     <figure className="code">

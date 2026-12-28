@@ -2,6 +2,22 @@
 
 What changed in each version of Sea, newest first. All of these are previews.
 
+## 0.23.0 (2026-12-29)
+
+A plugin that does not run is shown on screen, and a refused plugin leaves no changed code behind.
+
+### New
+
+- The bar at the start of the game names the plugins that are off, such as `Sea 0.23.0 | off: my-plugin`. While there are any, the overlay has a last page that lists them.
+- [`{key:Up}`](docs/SCRIPTING.md#keys-of-an-open-page) in the text of an overlay page shows the key the player presses for `Up`.
+- [`Host::patch` and `Host::near`](docs/PLUGINS.md#memory-services-unsafe) for plugins (plugin ABI 1.5, `sea-sdk` 0.3.0): change code that `hook` cannot, with the other threads suspended.
+- `just wine-test` runs the examples of `sea-core` in Wine.
+
+### Changed
+
+- When a plugin is refused, Sea takes back what it changed with `hook` and `patch`.
+- The hint under a `ctx.settings` list names the player's own keys, by default `I/K choose, J/L change`.
+
 ## 0.22.0 (2026-12-29)
 
 Native plugins can share values that hooks read, a new plugin publishes the weather, and the overlay has new keys.

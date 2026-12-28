@@ -555,7 +555,7 @@ Sets this mod's overlay page. Pass `nil` to remove it.
 
 The text can be at most 4,096 bytes of UTF-8 and 40 lines, otherwise it is an error. Sea keeps drawing the text until it changes. A reload removes the text, unless the new script sets it again.
 
-The overlay starts closed. **Space** opens it, on the page that was open last, and closes it. **U** and **O** go to the page before and after. From the start of the game until the first kickoff, a small bar with Sea's logo and version shows while the overlay is closed (with a script or plugin active). While no mod has text, the overlay opens a small bar with Sea's logo and version. Each page shows the mod ID and its text in the top left. Long lines are cut off, not wrapped. Characters the font lacks, such as Japanese, show as boxes. A change appears within a few frames.
+The overlay starts closed. **Space** opens it, on the page that was open last, and closes it. **U** and **O** go to the page before and after. From the start of the game until the first kickoff, a small bar with Sea's logo and version shows while the overlay is closed (with a script or plugin active). It also names the native plugins that are off, and the overlay then has a last page that lists them. While no mod has text, the overlay opens a small bar with Sea's logo and version. Each page shows the mod ID and its text in the top left. Long lines are cut off, not wrapped. Characters the font lacks, such as Japanese, show as boxes. A change appears within a few frames.
 
 Settings in `sea/sea.toml`, with their defaults (a restart applies them):
 
@@ -574,7 +574,7 @@ image.enable = true # false draws no images; the text panel stays
 
 While a page is open, `remap` decides what mods get: pressing **I** reaches `ctx.key("Up", ...)`, **J** `Left`, **K** `Down`, **L** `Right`, **Y** `PageUp`, **H** `PageDown`, **N** `Minus` and **M** `Home`. The keys that were moved away (the arrows, `PageUp`, `PageDown`, `Minus`, `Home`) then reach no mod, so they are left to the game. `U` and `O` reach no mod either. While the overlay is closed, every key arrives as it is pressed.
 
-So in your script, use the names `Up`, `Down` and so on for moving, and the player chooses the physical keys. A key of your own works too, but while a page is open a key that `remap`, `prev` or `next` uses does that instead.
+So in your script, use the names `Up`, `Down` and so on for moving, and the player chooses the physical keys. To name a key in the text of a page, write `{key:Up}` (needs Sea 0.23.0): the page shows `I`, or whatever the player presses for `Up`. This works with every [key name](#key-names). A key of your own works too, but while a page is open a key that `remap`, `prev` or `next` uses does that instead.
 
 Writing `remap` replaces the whole table, and `remap = {}` turns it off. `prev = ""` and `next = ""` turn the page keys off; with both off, `key` goes through the pages and then closes. The keys of before Sea 0.22.0 are `key = "F1"`, `prev = ""`, `next = ""`, `remap = {}`. The game still receives every key.
 
@@ -651,7 +651,7 @@ Volume is 0.8
 > Volume      0.8
   Night only  off
   Style       classic
-Up/Down choose, Left/Right change
+I/K choose, J/L change
 ```
 
 #### Setting up

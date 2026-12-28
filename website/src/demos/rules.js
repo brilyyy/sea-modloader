@@ -11,7 +11,7 @@ const target = (s) => { const c = conditions(s), cam = s.tab === 'camera' && s.f
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 export default {
-  id: 'rules', height: 260, title: 'Change a match with one line', stretch: 125, size: 23, stop: 'Scripts',
+  id: 'rules', height: 260, title: 'Change a match with one line',
   text: 'This line sets the time and weather for one team\'s home matches. Edit it, save, and it counts <b>from the next Kick Off</b>.',
   link: ['Game rules', '/docs/scripting/game-rules'],
   tabs: [['rules', 'Weather and time'], ['camera', 'Camera'], ['mistake', 'A mistake']],

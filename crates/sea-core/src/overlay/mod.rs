@@ -9,10 +9,10 @@ mod panel;
 #[cfg(windows)]
 pub mod present;
 
-use sea_script::Sprite;
+use sea_script::{Sprite, key_code, key_name};
 use std::{
     borrow::Cow,
-    sync::{Arc, LazyLock},
+    sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError},
 };
 
 /// From the top left corner of the screen.
@@ -32,10 +32,67 @@ pub enum Turn {
 pub type Page = (Arc<str>, Arc<str>);
 
 /// Sea's own page, drawn as a bar with the logo: the id is not shown.
-static OWN: LazyLock<Page> = LazyLock::new(|| {
-    let text = concat!("Sea ", env!("CARGO_PKG_VERSION"));
-    (Arc::from("sea"), Arc::from(text))
-});
+static OWN: LazyLock<(Arc<str>, Mutex<Arc<str>>)> =
+    LazyLock::new(|| ("sea".into(), Mutex::new(own_text(&[]).into())));
+
+/// The version, and the first of the plugins that do not run.
+fn own_text(failed: &[Arc<str>]) -> String {
+    const SHOWN: usize = 3;
+    let mut text = concat!("Sea ", env!("CARGO_PKG_VERSION")).to_string();
+    if !failed.is_empty() {
+        text += " | off: ";
+        text += &failed[..failed.len().min(SHOWN)].join(", ");
+    }
+    if failed.len() > SHOWN {
+        text += &format!(" +{}", failed.len() - SHOWN);
+    }
+    text
+}
+
+/// Names the plugins that do not run in Sea's own page.
+#[allow(dead_code)] // not in examples/overlay.rs
+pub fn set_failed(failed: &[Arc<str>]) {
+    *OWN.1.lock().unwrap_or_else(PoisonError::into_inner) = own_text(failed).into();
+}
+
+/// `[sea.overlay] remap`, for [`hints`].
+static REMAP: OnceLock<Vec<(u8, u8)>> = OnceLock::new();
+
+#[allow(dead_code)] // not in examples/overlay.rs
+pub fn set_remap(remap: Vec<(u8, u8)>) {
+    let _ = REMAP.set(remap);
+}
+
+/// `text` with each `{key:Up}` as the key the player presses for `Up`.
+#[cfg(windows)]
+fn hints(text: &str) -> String {
+    name_keys(text, REMAP.get().map_or(&[], Vec::as_slice))
+}
+
+/// A tag with an unknown name stays as it is.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn name_keys(text: &str, remap: &[(u8, u8)]) -> String {
+    let mut parts = text.split("{key:");
+    let mut out = parts.next().unwrap_or_default().to_string();
+    for part in parts {
+        let pressed = part.split_once('}').and_then(|(name, rest)| {
+            let code = key_code(name)?;
+            let from = remap.iter().find(|&&(_, to)| to == code);
+            Some((key_name(from.map_or(code, |&(from, _)| from))?, rest))
+        });
+        match pressed {
+            Some((name, rest)) => {
+                out += &name;
+                out += rest;
+            }
+            None => {
+                out += "{key:";
+                out += part;
+            }
+        }
+    }
+    out
+}
 
 /// Closed is 0, page `n` is `n + 1`. The key goes to the next page, then closes. There is always
 /// one page: see [`or_own`].
@@ -66,12 +123,17 @@ pub fn step(open: usize, pages: usize, forward: bool) -> usize {
 /// `found` is the mods' page at `index`. When there is no first one, it is Sea's own, so that the
 /// key always shows something.
 pub fn or_own(index: usize, found: Option<Page>) -> Option<Page> {
-    found.or_else(|| (index == 0).then(|| OWN.clone()))
+    found.or_else(|| {
+        (index == 0).then(|| {
+            let text = OWN.1.lock().unwrap_or_else(PoisonError::into_inner);
+            (OWN.0.clone(), text.clone())
+        })
+    })
 }
 
 /// Whether `page` is Sea's own. By identity: a mod may have the same id and text.
 pub fn is_own(page: &Page) -> bool {
-    Arc::ptr_eq(&page.1, &OWN.1)
+    Arc::ptr_eq(&page.0, &OWN.0)
 }
 
 /// The images to draw while `open` is on screen: one with a page shows only with that mod's.
@@ -161,6 +223,28 @@ mod tests {
         assert_eq!(or_own(0, Some(page.clone())), Some(page));
         // Pages went away while open.
         assert_eq!(cycle(3, 1), 0);
+    }
+
+    #[test]
+    fn version_bar_names_plugins() {
+        let ids = |n: usize| -> Vec<Arc<str>> { (0..n).map(|i| format!("p{i}").into()).collect() };
+        let version = own_text(&[]);
+        assert_eq!(own_text(&ids(1)), format!("{version} | off: p0"));
+        assert_eq!(own_text(&ids(5)), format!("{version} | off: p0, p1, p2 +2"));
+    }
+
+    #[test]
+    fn key_hints() {
+        let code = |name| key_code(name).unwrap();
+        let remap = [(code("I"), code("Up")), (code("Enter"), code("Home"))];
+        let named = |text| name_keys(text, &remap);
+        assert_eq!(
+            named("{key:Up}/{key:Down} a, {key:Home}"),
+            "I/Down a, Enter"
+        );
+        for same in ["", "{x}", "{key:Nope} b", "a {key:Up", "{key:}"] {
+            assert_eq!(named(same), same);
+        }
     }
 
     #[test]

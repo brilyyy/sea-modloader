@@ -21,6 +21,9 @@ pub fn start(
         return Ok(());
     }
     let drawn = overlay.is_some();
+    if let Some(controls) = &overlay {
+        crate::overlay::set_remap(controls.remap.clone());
+    }
     start_keys(overlay, log)?;
     start_sounds(log)?;
     if drawn {

@@ -157,6 +157,28 @@ unsafe extern "C" fn shared(
 
 unsafe extern "C" fn typing(_: *mut c_void, _: u32) {}
 
+unsafe extern "C" fn patch(
+    _: *mut c_void,
+    _: usize,
+    _: Str,
+    _: *const u8,
+    _: usize,
+    _: *mut Str,
+) -> u32 {
+    crate::abi::OK
+}
+
+unsafe extern "C" fn near(
+    _: *mut c_void,
+    _: usize,
+    _: *const u8,
+    _: usize,
+    _: *mut usize,
+    _: *mut Str,
+) -> u32 {
+    crate::abi::OK
+}
+
 fn record() -> HostRecord {
     HostRecord {
         size: size_of::<HostRecord>() as u32,
@@ -190,6 +212,8 @@ fn record() -> HostRecord {
         game,
         shared,
         typing,
+        patch,
+        near,
     }
 }
 
@@ -218,7 +242,7 @@ fn load(host: &HostRecord) -> (u32, *const PluginRecord) {
 #[test]
 fn layout_is_fixed() {
     assert_eq!(size_of::<Str>(), 16);
-    assert_eq!(size_of::<HostRecord>(), 16 + 28 * 8);
+    assert_eq!(size_of::<HostRecord>(), 16 + 30 * 8);
     assert_eq!(offset_of!(HostRecord, ctx), 8);
     assert_eq!(offset_of!(HostRecord, log), 16);
     assert_eq!(offset_of!(HostRecord, config), 24);
@@ -248,6 +272,8 @@ fn layout_is_fixed() {
     assert_eq!(offset_of!(HostRecord, game), 216);
     assert_eq!(offset_of!(HostRecord, shared), 224);
     assert_eq!(offset_of!(HostRecord, typing), 232);
+    assert_eq!(offset_of!(HostRecord, patch), 240);
+    assert_eq!(offset_of!(HostRecord, near), 248);
     assert_eq!(size_of::<SharedBlock>(), 128);
     assert_eq!(size_of::<EventRecord>(), 160);
     assert_eq!(offset_of!(EventRecord, grass), 152);

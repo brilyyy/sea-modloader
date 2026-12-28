@@ -2,7 +2,7 @@
 //! uploads the result and copies it onto the back buffer, so it touches no pipeline state.
 
 use super::{
-    MARGIN, convert, images, is_own,
+    MARGIN, convert, hints, images, is_own,
     present::{Page, disable, log},
     shrink_over,
 };
@@ -164,7 +164,7 @@ fn raster(wanted: Receiver<Wanted>) {
         let text = if own {
             wanted.page.1.to_string()
         } else {
-            format!("{}\n{}", wanted.page.0, wanted.page.1)
+            hints(&format!("{}\n{}", wanted.page.0, wanted.page.1))
         };
         let logo = logo.as_ref().filter(|_| own);
         // 16 pixels up to 1080p, then in step with the height.

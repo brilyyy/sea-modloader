@@ -533,6 +533,7 @@ impl Active {
             self.stopped = true;
             self.native.timer.set(None);
             shared.bus.stop(self.native.link.end);
+            shared.update(|slots| slots[self.native.slot].failed = Some("stopped"));
             self.native.log("plugin gets no more events");
         }
     }
@@ -611,6 +612,7 @@ fn load_plugins(
             });
         } else {
             native.silence();
+            shared.update(|slots| slots[native.slot].failed = Some("did not load"));
         }
     }
     plugins

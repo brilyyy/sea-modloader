@@ -151,7 +151,9 @@ fn a_refused_plugin_publishes_nothing() {
     .unwrap();
     host.emit_match(info(1));
     next(&rx);
-    assert_eq!(host.page_count(), 1);
+    assert_eq!(host.page_count(), 2);
+    assert!(host.page(1).unwrap().1.starts_with("a: did not load\n"));
+    assert_eq!(host.failed_plugins(), ["a".into()]);
     assert_eq!(&*host.page(0).unwrap().0, "b");
 }
 

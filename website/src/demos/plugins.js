@@ -6,7 +6,7 @@ const fresh = () => { const set = { mods: 'native', title: true }; return { tab:
 /** Which screens the game shows before its menu. */
 export const screens = ({ mods, title }) => (mods === 'native' ? (title ? [4] : [3, 4]) : [0, 1, 2, 3, 4])
 export default {
-  id: 'plugins', beside: true, height: 250, title: 'Go deeper with Rust', stretch: 82, size: 29, stop: 'Plugins',
+  id: 'plugins', beside: true, height: 250, title: 'Go deeper with Rust',
   text: "A plugin is a DLL for what scripts can't reach. It has <b>full access to your computer</b>, so Sea runs it only when you write <code>native:</code> before its name.",
   link: ['Native plugins', '/docs/plugins'],
   tabs: [['intro', 'skip-intro']],

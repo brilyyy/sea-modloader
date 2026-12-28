@@ -1,8 +1,11 @@
 //! The functions of the host record: what a plugin may ask Sea to do. Each checks that it is on
 //! the plugin thread, and no panic leaves one.
 
-use super::Context;
-use crate::patch::{hook, memory, pattern, relocate::PATCH};
+use super::{Change, Context};
+use crate::patch::{
+    hook, memory, pattern,
+    relocate::{PATCH, jump},
+};
 use sea_script::Placement;
 use sea_sdk::abi::{self, HostRecord, ImageRecord, SharedBlock, Str};
 use std::{
@@ -52,6 +55,8 @@ pub fn host_record(context: &mut Context) -> HostRecord {
         game,
         shared,
         typing,
+        patch,
+        near,
     }
 }
 
@@ -453,7 +458,7 @@ unsafe extern "C" fn install_hook(
     // SAFETY: as above. The SDK only passes a `'static` slot, and its caller vouches for the
     // function's ABI.
     unsafe {
-        service(ctx, error, |_| {
+        service(ctx, error, |context| {
             let wanted = parse(pattern.get())?;
             let Some(original) = original.as_ref().filter(|_| detour != 0) else {
                 return Err("null detour or slot".into());
@@ -461,6 +466,8 @@ unsafe extern "C" fn install_hook(
             if wanted.len() < PATCH {
                 return Err(format!("a hook needs a pattern of {PATCH} bytes or more"));
             }
+            let mut old = vec![0; PATCH];
+            memory::read(address, &mut old).map_err(|e| e.to_string())?;
             hook::install_at(
                 // The trampoline goes below the 64 KiB block of the function itself.
                 address & !0xffff,
@@ -470,7 +477,64 @@ unsafe extern "C" fn install_hook(
                 detour,
                 original,
             )
-            .map_err(|e| e.to_string())
+            .map_err(|e| e.to_string())?;
+            context.changed(Change {
+                address,
+                old,
+                new: jump(detour).into(),
+            });
+            Ok(())
+        })
+    }
+}
+
+unsafe extern "C" fn patch(
+    ctx: *mut c_void,
+    address: usize,
+    pattern: Str,
+    data: *const u8,
+    len: usize,
+    error: *mut Str,
+) -> u32 {
+    // SAFETY: as above; `data` is readable for `len` bytes. The plugin vouches for the code.
+    unsafe {
+        service(ctx, error, |context| {
+            let wanted = parse(pattern.get())?;
+            if wanted.len() != len {
+                return Err("the pattern and the new bytes differ in length".into());
+            }
+            let mut old = vec![0; len];
+            memory::read(address, &mut old).map_err(|e| e.to_string())?;
+            if !pattern::matches(&wanted, &old) {
+                return Err("the bytes are not the expected ones".into());
+            }
+            let new = std::slice::from_raw_parts(data, len);
+            hook::patch_at(address, &old, new)
+                .map_err(|e| format!("cannot patch {address:x}: {e}"))?;
+            context.changed(Change {
+                address,
+                old,
+                new: new.into(),
+            });
+            Ok(())
+        })
+    }
+}
+
+unsafe extern "C" fn near(
+    ctx: *mut c_void,
+    anchor: usize,
+    code: *const u8,
+    len: usize,
+    address: *mut usize,
+    error: *mut Str,
+) -> u32 {
+    // SAFETY: as above; `code` is readable for `len` bytes and `address` is writable.
+    unsafe {
+        service(ctx, error, |_| {
+            let code = std::slice::from_raw_parts(code, len);
+            address.write(hook::near(anchor, code).map_err(|e| e.to_string())?);
+            Ok(())
         })
     }
 }

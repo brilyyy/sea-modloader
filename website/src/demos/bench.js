@@ -16,7 +16,7 @@ export default function bench(benchmark) {
   }
 
   return {
-    id: 'benchmark', height: 5 * ROW + 6, title: 'Measured against sider', stretch: 72, size: 31, stop: 'Benchmark',
+    id: 'benchmark', height: 5 * ROW + 6, title: 'Measured against sider',
     text: `We ran the same match on the same Mac with Sea and with sider ${benchmark.sider}. We haven't measured it on Windows.`,
     link: ['All numbers, including where sider wins', '/benchmark'],
     tabs: Object.entries(SETS).map(([id, s]) => [id, s.name]),

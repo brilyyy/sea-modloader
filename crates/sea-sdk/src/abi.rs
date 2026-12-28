@@ -11,7 +11,7 @@ use core::{
 };
 
 pub const MAJOR: u16 = 1;
-pub const MINOR: u16 = 4;
+pub const MINOR: u16 = 5;
 /// Major in the high half.
 pub const VERSION: u32 = (MAJOR as u32) << 16 | MINOR as u32;
 
@@ -268,6 +268,25 @@ pub struct HostRecord {
     ) -> u32,
     /// Since 1.4. Whether the keys of this mod's page arrive unchanged, for typing.
     pub typing: unsafe extern "C" fn(ctx: *mut c_void, on: u32),
+    // Since 1.5.
+    /// Replaces the bytes at `address` that match `pattern`, which has `len` of them.
+    pub patch: unsafe extern "C" fn(
+        ctx: *mut c_void,
+        address: usize,
+        pattern: Str,
+        data: *const u8,
+        len: usize,
+        error: *mut Str,
+    ) -> u32,
+    /// Sets `address` to an executable page with the code, for the life of the process.
+    pub near: unsafe extern "C" fn(
+        ctx: *mut c_void,
+        anchor: usize,
+        code: *const u8,
+        len: usize,
+        address: *mut usize,
+        error: *mut Str,
+    ) -> u32,
 }
 
 #[repr(C)]

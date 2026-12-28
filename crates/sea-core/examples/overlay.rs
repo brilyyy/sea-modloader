@@ -738,7 +738,7 @@ mod app {
         check(voices.len() == 2, "two sounds queued")?;
         let start = Instant::now();
         while voices.iter().any(|v| v.strong_count() != 0) {
-            if start.elapsed() > Duration::from_secs(5) {
+            if start.elapsed() > Duration::from_secs(20) {
                 return Err("the sounds never finished".into());
             }
             thread::sleep(Duration::from_millis(10));

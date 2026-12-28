@@ -3,13 +3,13 @@ import { Slot } from 'radix-ui'
 import type { ComponentProps } from 'react'
 
 const buttonVariants = cva(
-  'inline-flex min-h-12 cursor-pointer items-center justify-center rounded-md text-[17px] leading-7 font-bold transition-colors duration-[120ms] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50',
+  'inline-flex min-h-13 cursor-pointer items-center justify-center rounded-lg text-[17px] leading-6 font-bold transition-[translate,background-color] duration-[120ms] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50',
   {
     variants: {
       variant: {
-        primary: 'bg-primary px-5 py-2.5 text-primary-foreground hover:bg-primary-hover',
+        primary: 'bg-coral px-6 py-3 font-display text-[19px] font-normal text-ink hover:bg-coral-light',
+        ink: 'bg-foreground px-6 py-3 font-display text-[19px] font-normal text-background hover:bg-foreground/85',
         secondary: 'border-2 border-foreground px-5 py-2.5 hover:bg-foreground hover:text-background',
-        ghost: 'py-2.5 underline underline-offset-4 hover:no-underline',
       },
     },
     defaultVariants: { variant: 'primary' },

@@ -63,52 +63,91 @@ pub unsafe fn install_at(
         return Err(io::Error::other("signature changed"));
     }
     let page = build_trampoline(near, site, &bytes)?;
-    let patch = jump(detour);
-    let mut check = vec![0; bytes.len()];
-    let mut peers = threads()?;
-    // No allocation or logging while a suspended thread might own a lock.
-    // SAFETY: see `suspend_outside`.
-    unsafe { peers.suspend_outside(site..site + PATCH)? };
-    memory::read(site, &mut check)?;
-    if check != bytes {
-        return Err(io::ErrorKind::InvalidData.into());
-    }
-    let target = site as *mut u8;
-    let mut old = 0;
-    // SAFETY: every other thread is suspended outside the patch. Patch is confined to one page and
-    // the caller verified this function and its ABI.
-    unsafe {
-        if VirtualProtect(target.cast(), PATCH, PAGE_EXECUTE_READWRITE, &mut old) == 0 {
-            return Err(io::Error::last_os_error());
-        }
-        original.store(page.0.cast(), Ordering::Release);
-        ptr::copy_nonoverlapping(patch.as_ptr(), target, PATCH);
-        let mut ignored = 0;
-        if FlushInstructionCache(GetCurrentProcess(), target.cast(), PATCH) == 0
-            || VirtualProtect(target.cast(), PATCH, old, &mut ignored) == 0
-        {
-            let error = io::Error::last_os_error();
-            ptr::copy_nonoverlapping(bytes.as_ptr(), target, PATCH);
-            FlushInstructionCache(GetCurrentProcess(), target.cast(), PATCH);
-            if VirtualProtect(target.cast(), PATCH, old, &mut ignored) == 0 {
-                drop(peers);
-                return Err(io::Error::other(
-                    "rollback could not restore page protection",
-                ));
-            }
-            return Err(error);
-        }
+    let before = original.swap(page.0.cast(), Ordering::AcqRel);
+    // SAFETY: the caller verified this function and its ABI, and the original is published.
+    if let Err(e) = unsafe { patch_at(site, &bytes, &jump(detour)) } {
+        original.store(before, Ordering::Release);
+        return Err(e);
     }
     // The hook lives as long as the process.
     std::mem::forget(page);
     Ok(())
 }
 
-/// A sealed page with the first instructions of `site` and a jump back.
-fn build_trampoline(near: usize, site: usize, bytes: &[u8]) -> io::Result<Allocation> {
-    let page = allocate_below(near, site)?;
-    let code = trampoline(bytes, site, page.0 as usize).map_err(io::Error::other)?;
-    assert!(code.len() <= PAGE);
+/// Replaces the first bytes of `expected` at `site` by `new`, with every other thread suspended
+/// outside of them. The error says which step failed; then nothing has changed.
+///
+/// SAFETY: `new` is right for the code at `site`, and what it jumps to is ready.
+pub unsafe fn patch_at(site: usize, expected: &[u8], new: &[u8]) -> io::Result<()> {
+    if new.is_empty() || new.len() > expected.len() {
+        return Err(io::Error::other("invalid patch span"));
+    }
+    let mut check = vec![0; expected.len()];
+    let mut peers = threads()?;
+    // No allocation or logging while a suspended thread might own a lock.
+    // SAFETY: the caller's contract; the others are suspended for as long as `peers` lives.
+    let result = unsafe {
+        peers
+            .suspend_outside(site..site + new.len())
+            .and_then(|()| replace(site, expected, new, &mut check))
+    };
+    drop(peers);
+    result.map_err(|(step, e)| io::Error::new(e.kind(), format!("{e} ({step})")))
+}
+
+/// The step that failed and why. Without text, which would allocate.
+type Failed = (&'static str, io::Error);
+
+/// SAFETY: as [`patch_at`], with the other threads suspended.
+unsafe fn replace(
+    site: usize,
+    expected: &[u8],
+    new: &[u8],
+    check: &mut [u8],
+) -> Result<(), Failed> {
+    let last = |step| (step, io::Error::last_os_error());
+    memory::read(site, check).map_err(|e| ("read", e))?;
+    if check != expected {
+        return Err(("compare", io::ErrorKind::InvalidData.into()));
+    }
+    let target = site as *mut u8;
+    let (mut old, mut ignored) = (0, 0);
+    // SAFETY: the range was just read, and the caller vouches for the new code.
+    unsafe {
+        if VirtualProtect(target.cast(), new.len(), PAGE_EXECUTE_READWRITE, &mut old) == 0 {
+            return Err(last("protect"));
+        }
+        ptr::copy_nonoverlapping(new.as_ptr(), target, new.len());
+        let failed = if FlushInstructionCache(GetCurrentProcess(), target.cast(), new.len()) == 0 {
+            last("flush")
+        } else if VirtualProtect(target.cast(), new.len(), old, &mut ignored) == 0 {
+            last("restore")
+        } else {
+            return Ok(());
+        };
+        ptr::copy_nonoverlapping(expected.as_ptr(), target, new.len());
+        FlushInstructionCache(GetCurrentProcess(), target.cast(), new.len());
+        if VirtualProtect(target.cast(), new.len(), old, &mut ignored) == 0 {
+            return Err(last("rollback could not restore page protection"));
+        }
+        Err(failed)
+    }
+}
+
+/// A sealed executable page with `code`, within reach of a `rel32` at `anchor`, for good.
+pub fn near(anchor: usize, code: &[u8]) -> io::Result<usize> {
+    let page = allocate_below(anchor & !0xffff, anchor)?;
+    seal(&page, code)?;
+    let at = page.0 as usize;
+    std::mem::forget(page);
+    Ok(at)
+}
+
+/// Fills a fresh page and makes it executable and read-only.
+fn seal(page: &Allocation, code: &[u8]) -> io::Result<()> {
+    if code.is_empty() || code.len() > PAGE {
+        return Err(io::Error::other("near code must fit in one page"));
+    }
     let mut old = 0;
     // SAFETY: private writable page of sufficient size, sealed before publication.
     unsafe {
@@ -119,6 +158,14 @@ fn build_trampoline(near: usize, site: usize, bytes: &[u8]) -> io::Result<Alloca
             return Err(io::Error::last_os_error());
         }
     }
+    Ok(())
+}
+
+/// A sealed page with the first instructions of `site` and a jump back.
+fn build_trampoline(near: usize, site: usize, bytes: &[u8]) -> io::Result<Allocation> {
+    let page = allocate_below(near, site)?;
+    let code = trampoline(bytes, site, page.0 as usize).map_err(io::Error::other)?;
+    seal(&page, &code)?;
     Ok(page)
 }
 
@@ -172,14 +219,14 @@ impl Threads {
     /// Suspends them all. Fails if one is executing in `patched`.
     ///
     /// Allocates nothing: a suspended thread might own the allocator's lock.
-    unsafe fn suspend_outside(&mut self, patched: Range<usize>) -> io::Result<()> {
+    unsafe fn suspend_outside(&mut self, patched: Range<usize>) -> Result<(), Failed> {
         for h in &self.handles {
             // SAFETY: handles stay open; context is requested only after suspension.
             unsafe {
                 if SuspendThread(h.as_raw_handle()) == u32::MAX {
                     let error = io::Error::last_os_error();
                     if !ended(h.as_raw_handle()) {
-                        return Err(error);
+                        return Err(("suspend", error));
                     }
                     // Counted all the same: `drop` resumes the first `suspended` handles.
                     self.suspended += 1;
@@ -193,12 +240,12 @@ impl Threads {
                 if GetThreadContext(h.as_raw_handle(), &mut ctx.0) == 0 {
                     let error = io::Error::last_os_error();
                     if !ended(h.as_raw_handle()) {
-                        return Err(error);
+                        return Err(("context", error));
                     }
                     continue;
                 }
                 if patched.contains(&(ctx.0.Rip as usize)) {
-                    return Err(io::ErrorKind::ResourceBusy.into());
+                    return Err(("in use", io::ErrorKind::ResourceBusy.into()));
                 }
             }
         }

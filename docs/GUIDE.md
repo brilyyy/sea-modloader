@@ -3,7 +3,7 @@
 Sea loads files, scripts and plugins into the game from plain folders. Your CPK archives stay as they are. When you change a mod's files,
 you see the change without restarting the game.
 
-> **Sea is a preview.** Sea has only run on macOS through Wine, not yet on real Windows. We saw one crash after full time and don't know the cause.
+> **Sea is a preview.** Sea has only run on macOS through Wine, not yet on real Windows.
 > Leagues, cups and Master League are barely tested. Keep a copy of your saves.
 
 ## What it does

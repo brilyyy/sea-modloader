@@ -5,6 +5,7 @@ import { PATHS } from '../../content/map.ts'
 export const { version, benchmark, groups, functions: functionCount } = site
 // the list, not /latest: that one leaves out previews
 export const RELEASE = 'https://github.com/brilyyy/sea-modloader/releases'
+export const ISSUES = 'https://github.com/brilyyy/sea-modloader/issues'
 /** Where the site is served; link previews need whole addresses. */
 export const SITE = 'https://sea-modloader.vercel.app'
 export const trimSlash = (path: string) => path.replace(/(?<=.)\/+$/, '')

@@ -1,7 +1,7 @@
-import { animate, useInView } from 'motion/react'
+import { useInView } from 'motion/react'
 import * as m from 'motion/react-m'
-import { useEffect, useRef, useState } from 'react'
-import { SPRING, still } from '@/lib/motion'
+import { useRef, useState } from 'react'
+import { SPRING } from '@/lib/motion'
 import type { Page } from '@/lib/pages'
 import { useProse } from '@/lib/prose'
 import { benchmark } from '@/lib/site'
@@ -34,19 +34,6 @@ export function Benchmark({ page }: { page: Page }) {
   )
 }
 
-/** Counts up to the measured number; the text in the HTML is that number from the start. */
-function Count({ to, run }: { to: number; run: boolean }) {
-  const el = useRef<HTMLElement>(null)
-  useEffect(() => {
-    const number = el.current! // the ref is empty by the time the page goes away
-    if (!run || still()) return
-    const places = String(to).split('.')[1]?.length ?? 0
-    const count = animate(0, to, { duration: 0.9, ease: 'easeOut', onUpdate: (v) => (number.textContent = v.toFixed(places)), onComplete: () => (number.textContent = String(to)) })
-    return () => { count.stop(); number.textContent = String(to) }
-  }, [to, run])
-  return <b ref={el}>{to}</b>
-}
-
 function Chart({ chart: { id, title, unit, max, short } }: { chart: (typeof CHARTS)[number] }) {
   const runs = benchmark[id], [on, setOn] = useState<number>()
   const figure = useRef<HTMLElement>(null), seen = useInView(figure, { once: true, amount: 0.4 })
@@ -61,7 +48,7 @@ function Chart({ chart: { id, title, unit, max, short } }: { chart: (typeof CHAR
             <button key={i} type="button" className={`run ${on === i ? 'on' : ''} ${picked && on !== i ? 'dim' : ''}`} onPointerEnter={choose} onFocus={choose} onBlur={() => setOn(undefined)} onClick={choose} aria-label={`${NAMES[i]}: ${r.median} ${short}. Runs: ${all.join(', ')}`}>
               <span>{NAMES[i]}</span>
               <span className="track"><i className={`bar ${kind(NAMES[i]!)}`} style={{ width: x(r.median) }} />{all.map((v, n) => <i key={n} className="tick-run" style={{ left: x(v) }} />)}</span>
-              <Count to={r.median} run={seen} />
+              <b>{r.median}</b>
             </button>
           )
         })}

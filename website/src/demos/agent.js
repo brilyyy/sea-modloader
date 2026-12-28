@@ -5,7 +5,7 @@ const fresh = () => ({ tab: 'loop', step: 0, t: DONE })
 const done = (s) => s.t >= DONE
 
 export default {
-  id: 'agent', height: 210, title: 'Tell your agent what you want', stretch: 77, size: 30, stop: 'Build',
+  id: 'agent', height: 210, title: 'Tell your agent what you want',
   text: '', link: ['Scripting', '/docs/scripting'],
   tabs: [['loop', 'The loop']],
   initial: fresh,

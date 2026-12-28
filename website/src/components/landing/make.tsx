@@ -19,10 +19,9 @@ export function Make({ paused }: { paused: boolean }) {
   return (
     <Section
       id="make"
-      name="Build"
       title="Tell your agent what you want"
-      stretch={77}
-      size={30}
+      name="Build"
+      animal={['scallop', 130]}
       about={
         <>
           <p>Every Sea mod is a folder of plain files, and Sea ships with a guide your coding agent can read. Save a script and the running game picks it up in <b>about two seconds</b>.</p>

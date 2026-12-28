@@ -20,7 +20,7 @@
 </p>
 
 > [!WARNING]
-> **Sea is a preview, and we need Windows testers.** It has only run on macOS through Wine. We saw one crash after full time and don't know the cause.
+> **Sea is a preview, and we need Windows testers.** It has only run on macOS through Wine.
 > Keep a copy of your saves, and do not use Sea online. If you try it on Windows, [tell us how it went](https://github.com/brilyyy/sea-modloader/issues).
 
 ## What you can do

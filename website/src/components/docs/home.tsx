@@ -20,6 +20,7 @@ export function Home() {
         <div className="tasks-top"><Testers /></div>
         <section className="tasks" aria-labelledby="tasks">
           <h1 id="tasks" tabIndex={-1}>What do you want to do?</h1>
+          <p className="new-here">New here? <a href="/docs/install">Install Sea</a> first.</p>
           <ul>
             {home.tasks.map((t, i) => (
               <li key={t.name} className={i ? undefined : 'first'}>
@@ -38,7 +39,7 @@ export function Home() {
         </section>
         <section className="down" aria-labelledby="all">
           <h2 id="all">All pages</h2>
-          <p>New here? <a href="/docs/install">Install Sea</a> first. Looking for one function? <a href="/docs/functions">Filter all {functionCount} of them</a>.</p>
+          <p>Looking for one function? <a href="/docs/functions">Filter all {functionCount} of them</a>.</p>
           <ol>
             {groups.map((g, i) => (
               <li key={g.name} style={at(depth(i))}>

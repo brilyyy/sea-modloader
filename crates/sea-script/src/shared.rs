@@ -77,6 +77,8 @@ pub(crate) struct Slot {
     pub(crate) id: Arc<str>,
     pub(crate) script: Part,
     pub(crate) plugin: Part,
+    /// Why its plugin does not run, if it should.
+    pub(crate) failed: Option<&'static str>,
 }
 
 /// The parts of all mods and the snapshot made from them. Scripts and plugins run on their own
@@ -116,13 +118,13 @@ impl Shared {
         self.uniform.store(uniform, Ordering::Relaxed);
     }
 
-    /// Whether the overlay shows the page of the mod `id` now.
     /// Whether the page on screen takes keys as they are.
     pub(crate) fn typing(&self) -> bool {
         let typing = self.typing.lock().unwrap();
         typing.iter().any(|id| self.page_open(id))
     }
 
+    /// Whether the overlay shows the page of the mod `id` now.
     pub(crate) fn page_open(&self, id: &str) -> bool {
         let open = self.open_page.get().map_or(0, |open| open());
         let published = self.published.load();
@@ -180,6 +182,18 @@ pub(crate) fn merge(slots: &[Slot]) -> Published {
             }
         }
     }
+    let failed = slots
+        .iter()
+        .filter_map(|slot| Some((&slot.id, slot.failed?)));
+    let mut text = String::new();
+    for (id, why) in failed {
+        published.failed.push(id.clone());
+        text.push_str(&format!("{id}: {why}\n"));
+    }
+    if !text.is_empty() {
+        text.push_str("\nsea.log has the reason");
+        published.pages.push(("Plugins off".into(), text.into()));
+    }
     published
 }
 
@@ -190,8 +204,10 @@ pub(crate) struct Published {
     pub(crate) rules: Vec<(usize, Arc<Files>)>,
     /// In priority order, likewise.
     pub(crate) mounts: Vec<(usize, Arc<Vfs>)>,
-    /// In mod order.
+    /// In mod order, then one about `failed` if there are any.
     pub(crate) pages: Vec<Page>,
+    /// The mods whose plugin does not run.
+    pub(crate) failed: Vec<Arc<str>>,
     /// The key codes that have a handler, one bit each.
     pub(crate) keys: Keys,
     /// In drawing order.

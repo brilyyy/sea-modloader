@@ -3,6 +3,7 @@ import? 'private/justfile'
 
 win := "x86_64-pc-windows-gnu"
 dlls := "target/dist" / win / "release"
+wine_examples := "disk_path shader plugin overlay patch"
 
 # list the recipes
 default:
@@ -38,6 +39,31 @@ build:
 # build the sea-core examples (run them on Windows or Wine)
 examples:
     cargo build --release --target {{win}} -p sea-core --examples
+
+# run the examples in Wine without the game: SEA_WINE is the `wine` to use
+wine-test: examples
+    #!/usr/bin/env bash
+    set -uo pipefail
+    cargo build --release --target {{win}} -p match-log || exit 1
+    cargo build --release --target {{win}} -p sea-sdk --examples || exit 1
+    built="${CARGO_TARGET_DIR:-target}/{{win}}/release"
+    wine="${SEA_WINE:-wine}"
+    # A prefix of its own, never the one of a game.
+    export WINEPREFIX="$PWD/target/wine-test/prefix" WINEDEBUG=-all
+    run="$PWD/target/wine-test/run"
+    rm -rf "$run" && mkdir -p "$run" "$WINEPREFIX" || exit 1
+    cp "$built"/examples/*.exe "$built"/examples/*.dll "$built/match_log.dll" "$run/" || exit 1
+    cd "$run"
+    failed=0
+    for name in {{wine_examples}}; do
+        # Into a file: Wine's background programs keep a pipe open.
+        perl -e 'alarm 90; exec @ARGV' "$wine" "./$name.exe" > "$name.out" 2>&1 < /dev/null
+        if grep -q '^PASS' "$name.out"; then echo "PASS $name"; else
+            echo "FAIL $name, see $run/$name.out"; tail -5 "$name.out"; failed=1
+        fi
+    done
+    "$(dirname "$(command -v "$wine")")/wineserver" -k 2> /dev/null
+    exit $failed
 
 # everything CONTRIBUTING.md asks for, plus the website
 check: fmt-check clippy test build web-check

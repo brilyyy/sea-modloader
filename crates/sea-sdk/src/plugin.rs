@@ -479,6 +479,46 @@ impl Host {
             )
         })
     }
+
+    /// Replaces code that [`Host::hook`] cannot, such as one `call`, with the other threads
+    /// suspended outside of it. `pattern` must match the bytes there and be as long as `new`.
+    /// It came with ABI 1.5.
+    ///
+    /// Sea takes this and [`Host::hook`] back if the plugin then refuses to load.
+    ///
+    /// # Safety
+    /// The new bytes are right for the build, and what they jump to is ready.
+    pub unsafe fn patch(&self, address: usize, pattern: &str, new: &[u8]) -> Result<(), Error> {
+        // SAFETY: a borrowed pattern and a valid input of that length.
+        self.check(|error| unsafe {
+            (self.raw.patch)(
+                self.raw.ctx,
+                address,
+                Str::new(pattern),
+                new.as_ptr(),
+                new.len(),
+                error,
+            )
+        })
+    }
+
+    /// Puts `code`, at most 4,096 bytes, in an executable page that a `rel32` at `anchor`
+    /// reaches, for good. The page is read-only. It came with ABI 1.5.
+    pub fn near(&self, anchor: usize, code: &[u8]) -> Result<usize, Error> {
+        let mut address = 0;
+        // SAFETY: a valid input of that length and a valid output.
+        self.check(|error| unsafe {
+            (self.raw.near)(
+                self.raw.ctx,
+                anchor,
+                code.as_ptr(),
+                code.len(),
+                &mut address,
+                error,
+            )
+        })?;
+        Ok(address)
+    }
 }
 
 /// What [`PluginRecord::plugin`] points to.

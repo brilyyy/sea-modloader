@@ -74,7 +74,7 @@ const memory = {
   },
 }
 export default {
-  id: 'limits', beside: true, title: "One bad script won't stop the match", stretch: 94, size: 27, stop: 'Limits', height: TOP + 3 * LANE,
+  id: 'limits', beside: true, title: "One bad script won't stop the match", height: TOP + 3 * LANE,
   text: 'Sea runs scripts next to the game and cuts off the ones that hang or take too much memory.',
   link: ['How scripts run', '/docs/scripting#how-scripts-run'],
   tabs: [['callback', 'Callback: 50 ms'], ['init', 'Start: 5 seconds'], ['memory', 'Memory: 32 MiB']],

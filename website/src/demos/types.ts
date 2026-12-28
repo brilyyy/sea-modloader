@@ -5,7 +5,7 @@ export type Code = { file: string; lang: string; code: string }
 export type View = { hint: string; plain?: boolean; buttons: Button[]; marks: Mark[]; result: string; log?: string; code: Code[]; note?: string; explain?: [what: string, how: string] }
 export type State = { tab: string; play?: boolean }
 export type Demo = {
-  id: string; title: string; text: string; link: [string, string]; tabs: [string, string][]; stop: string; stretch: number; size: number; height: number; beside?: boolean
+  id: string; title: string; text: string; link: [string, string]; tabs: [string, string][]; height: number; beside?: boolean
   initial(): State
   act(state: State, action: string, arg?: string): State
   tick(state: State, dt: number): State
@@ -14,4 +14,4 @@ export type Demo = {
   paint(g: CanvasRenderingContext2D, state: State, time: number, width: number, height: number): void
   over?(ctx: CanvasRenderingContext2D, state: State, time: number, width: number, height: number): void
 }
-export type DemoData = Pick<Demo, 'id' | 'title' | 'text' | 'link' | 'tabs' | 'stop' | 'stretch' | 'size' | 'height' | 'beside'> & { view: View; still?: boolean }
+export type DemoData = Pick<Demo, 'id' | 'title' | 'text' | 'link' | 'tabs' | 'height' | 'beside'> & { view: View; still?: boolean }

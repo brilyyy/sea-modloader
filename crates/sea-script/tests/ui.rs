@@ -1,6 +1,6 @@
 //! `ctx.overlay`, `ctx.key` and `ctx.store`.
 
-use sea_script::{Host, key_code};
+use sea_script::{Host, key_code, key_name};
 use std::{
     fs,
     path::PathBuf,
@@ -306,4 +306,16 @@ fn documentation_overlay_example() {
             thread::yield_now();
         }
     }
+}
+
+#[test]
+fn key_names_round_trip() {
+    let named: Vec<_> = (0..=255).filter_map(|c| Some((c, key_name(c)?))).collect();
+    assert!(
+        named
+            .iter()
+            .all(|(code, name)| key_code(name) == Some(*code))
+    );
+    // Letters, digits, F1 to F12, and the table.
+    assert_eq!(named.len(), 26 + 10 + 12 + 31);
 }
