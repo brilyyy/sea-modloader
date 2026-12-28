@@ -54,7 +54,11 @@ export const GROUPS: Group[] = [
     { path: `${p}/events`, name: 'Events', parts: [`${P}#events`], about: 'What Sea tells a plugin, one event at a time.' },
     { path: `${p}/services`, name: 'Services', parts: [`${P}#services`], about: 'What a plugin can ask Sea to do. The names beside them are the script calls.' },
     { path: `${p}/memory`, name: 'Memory services and ABI', title: 'Memory services and ABI', parts: [`${P}#memory-services-unsafe`, `${P}#abi`], about: 'Read, write and hook the game itself.' },
+  ] },
+  { name: 'Ecosystem', pages: [
+    { path: '/docs/ecosystem', name: 'Mod ecosystem', parts: ['docs/ECOSYSTEM.md'], about: 'Plugins and mods made for Sea, and how to add yours.' },
     { path: `${p}/skip-intro`, name: 'skip-intro', parts: ['plugins/skip-intro/README.md'], about: 'Goes straight past logos, opening movie and title screen. The plugin that comes with Sea.', demo: ['plugins', 'intro'] },
+    { path: `${p}/sdk-changelog`, name: 'SDK changelog', parts: ['crates/sea-sdk/CHANGELOG.md'], about: 'What changed in each version of sea-sdk.' },
   ] },
   { name: 'Inside Sea', pages: [
     { path: '/docs/design', name: 'Design', parts: ['docs/DESIGN.md'], about: 'Why Sea is as it is.' },

@@ -12,7 +12,7 @@
 - One version for all crates except `sea-sdk`, set in the root `Cargo.toml`. A new feature, or a changed script or plugin API, raises the middle number.
   A fix raises the last number. A version bump also updates `version` in `starter/sea/sea.toml`. A test checks it.
   Write what changed for players and mod authors in `CHANGELOG.md`. The website does not build without it.
-- `sea-sdk` is published to crates.io and has its own version, in `crates/sea-sdk/Cargo.toml`.
+- `sea-sdk` is published to crates.io and has its own version, in `crates/sea-sdk/Cargo.toml`, and its own [changelog](crates/sea-sdk/CHANGELOG.md).
 
 ## License of what you send
 
