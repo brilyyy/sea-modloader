@@ -55,7 +55,7 @@ To turn it on, edit `sea/sea.toml`, then restart the game:
 
 ```toml
 [sea]
-version = "0.20.0"
+version = "0.23.0"
 mods = ["my-mod"]
 ```
 
