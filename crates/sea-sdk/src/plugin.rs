@@ -3,10 +3,15 @@
 
 use crate::{
     abi::{self, EventRecord, HostRecord, ImageRecord, PluginRecord, Str},
+    code,
     nav::Nav,
     shared::{Publisher, Shared},
 };
-use core::{ffi::c_void, ptr::null, sync::atomic::AtomicPtr};
+use core::{
+    ffi::c_void,
+    ptr::null,
+    sync::atomic::{AtomicPtr, Ordering},
+};
 use std::{
     any::Any,
     fmt,
@@ -134,6 +139,13 @@ impl fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+/// For functions that give their errors as text.
+impl From<Error> for String {
+    fn from(error: Error) -> Self {
+        error.0
+    }
+}
 
 pub trait Plugin {
     /// Called on Sea's plugin thread, one event at a time. A panic ends the events.
@@ -500,6 +512,33 @@ impl Host {
                 error,
             )
         })
+    }
+
+    /// Sends the `call rel32` at `site` to `stub`, code that [`Host::near`] puts within reach, such as
+    /// [`code::abs_jump`](crate::code::abs_jump) to a detour. Gives the function the call went to;
+    /// `original` receives it too, before the stub can be reached.
+    ///
+    /// # Safety
+    /// As [`Host::patch`]. The stub is called in place of that function, on game threads.
+    pub unsafe fn patch_call(
+        &self,
+        site: usize,
+        stub: &[u8],
+        original: &AtomicPtr<()>,
+    ) -> Result<usize, Error> {
+        let mut old = [0; 5];
+        // SAFETY: the caller's contract.
+        unsafe { self.read(site, &mut old)? };
+        let target =
+            code::call_target(site, &old).ok_or_else(|| Error("no call at the site".into()))?;
+        let page = self.near(site, stub)?;
+        let mut new = old;
+        new[1..].copy_from_slice(&code::rel32(site + 5, page)?);
+        original.store(target as *mut (), Ordering::Release);
+        let pattern: String = old.iter().map(|b| format!("{b:02x} ")).collect();
+        // SAFETY: one whole instruction, and the stub is ready.
+        unsafe { self.patch(site, &pattern, &new)? };
+        Ok(target)
     }
 
     /// Puts `code`, at most 4,096 bytes, in an executable page that a `rel32` at `anchor`

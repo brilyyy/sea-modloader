@@ -653,3 +653,65 @@ fn standard_keys_have_their_names() {
     }
     assert_eq!(crate::Nav::from_key("I"), None);
 }
+
+/// Reads and patches this process, like Sea does the game, and puts code at a fixed address.
+#[test]
+fn a_call_is_sent_to_a_stub() {
+    unsafe extern "C" fn copy(
+        _: *mut c_void,
+        at: usize,
+        out: *mut u8,
+        n: usize,
+        _: *mut Str,
+    ) -> u32 {
+        // SAFETY: the test's own bytes, and the SDK's output of that length.
+        unsafe { std::ptr::copy(at as *const u8, out, n) };
+        OK
+    }
+    unsafe extern "C" fn close(
+        _: *mut c_void,
+        anchor: usize,
+        _: *const u8,
+        _: usize,
+        out: *mut usize,
+        _: *mut Str,
+    ) -> u32 {
+        // SAFETY: the SDK passes a valid output.
+        unsafe { out.write(anchor + 0x105) };
+        OK
+    }
+    unsafe extern "C" fn change(
+        _: *mut c_void,
+        at: usize,
+        pattern: Str,
+        new: *const u8,
+        n: usize,
+        _: *mut Str,
+    ) -> u32 {
+        // SAFETY: the test's own bytes, a borrowed pattern and a valid input.
+        unsafe {
+            let old = std::slice::from_raw_parts(at as *const u8, n);
+            assert!(crate::memory::matches(pattern.get(), old));
+            std::ptr::copy(new, at as *mut u8, n);
+        }
+        OK
+    }
+    let host = Host::test(HostRecord {
+        read: copy,
+        near: close,
+        patch: change,
+        ..record()
+    });
+    let mut code = [0xe8u8, 0x10, 0, 0, 0, 0x90];
+    let site = code.as_mut_ptr() as usize;
+    let original = std::sync::atomic::AtomicPtr::new(null_mut());
+    // SAFETY: bytes of the test that nothing runs.
+    let target = unsafe { host.patch_call(site, &[0xc3], &original) }.unwrap();
+    assert_eq!(target, site + 5 + 0x10);
+    assert_eq!(original.into_inner() as usize, target);
+    assert_eq!(code, [0xe8, 0, 1, 0, 0, 0x90]);
+    let other = [0x90u8; 6];
+    let unused = std::sync::atomic::AtomicPtr::new(null_mut());
+    // SAFETY: as above.
+    assert!(unsafe { host.patch_call(other.as_ptr() as usize, &[0xc3], &unused) }.is_err());
+}

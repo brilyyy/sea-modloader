@@ -10,6 +10,5 @@ crate-type = ["cdylib"]
 
 [dependencies]
 arc-swap = "1.9"
-hookkit = { path = "../hookkit" }
 sea-sdk = { path = "../../crates/sea-sdk" }
 toml = { version = "1", default-features = false, features = ["parse", "std", "serde"] }

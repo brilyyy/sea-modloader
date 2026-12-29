@@ -2,6 +2,16 @@
 
 What changed in each version of `sea-sdk`, newest first. Its version is not the version of Sea.
 
+## 0.4.0 (2026-12-29)
+
+The plugin ABI stays 1.5, so a plugin built with it needs Sea 0.23.0 or newer.
+
+- `Host::patch_call`: sends one `call` of the game to your code.
+- `code`: the bytes of jumps and calls for `patch` and `near`.
+- `memory`: checked reads and writes for detours and threads of your own, where `Host` cannot be used.
+- `menu`: an overlay page of settings with the help of each row, and a safe save of `config.toml`.
+- An `Error` turns into a `String` with `?`.
+
 ## 0.3.0 (2026-12-29)
 
 Plugin ABI 1.5: a plugin built with it needs Sea 0.23.0 or newer.

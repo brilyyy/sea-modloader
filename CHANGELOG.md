@@ -11,6 +11,7 @@ A plugin that does not run is shown on screen, and a refused plugin leaves no ch
 - The bar at the start of the game names the plugins that are off, such as `Sea 0.23.0 | off: my-plugin`. While there are any, the overlay has a last page that lists them.
 - [`{key:Up}`](docs/SCRIPTING.md#keys-of-an-open-page) in the text of an overlay page shows the key the player presses for `Up`.
 - [`Host::patch` and `Host::near`](docs/PLUGINS.md#memory-services-unsafe) for plugins (plugin ABI 1.5, `sea-sdk` 0.3.0): change code that `hook` cannot, with the other threads suspended.
+- `sea-sdk` 0.4.0 has helpers for plugins: [calls and memory](docs/PLUGINS.md#memory-services-unsafe), and [a page of settings](docs/PLUGINS.md#a-page-of-settings).
 - The plugin [organic-aero](plugins/organic-aero/README.md): kicks, flight and bounce more like a real ball. A port of Organic Ball and Organic Aero by bobbitozx, with their permission.
 - The plugin [loose-ball](plugins/loose-ball/README.md): players fight for a loose ball. A port of Loose Ball by bobbitozx, with their permission.
 - `just wine-test` runs the examples of `sea-core` in Wine.

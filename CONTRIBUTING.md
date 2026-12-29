@@ -31,7 +31,7 @@ to give it out under other terms.
 | `crates/sea-vfs` | the lookup of loose files |
 | `crates/sea-sdk` | what native plugins are written with |
 | `crates/sea-patcher` | makes the exe load `sea.dll` |
-| `plugins/` | native plugins, one crate each, and `hookkit`, what some of them share |
+| `plugins/` | native plugins, one crate each |
 | `starter/` | the `sea` folder a new user starts with |
 | `website/` | the website, built from these documents ([README](website/README.md)) |
 

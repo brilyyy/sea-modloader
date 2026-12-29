@@ -45,7 +45,7 @@ pub trait ReadMem {
 pub struct ProcReader;
 impl ReadMem for ProcReader {
     fn read(&self, address: usize, out: &mut [u8]) -> bool {
-        hookkit::read_proc(address, out)
+        sea_sdk::memory::read(address, out)
     }
 }
 

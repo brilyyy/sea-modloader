@@ -55,7 +55,7 @@ export const GROUPS: Group[] = [
     { path: p, name: 'Write a plugin', title: 'Write a plugin', parts: [`${P}#`, `${P}#write-one`, `${P}#build-and-enable`, `${P}#what-a-plugin-can-break`], about: 'A DLL in Rust, for what a script cannot reach.' },
     { path: `${p}/events`, name: 'Events', parts: [`${P}#events`], about: 'What Sea tells a plugin, one event at a time.' },
     { path: `${p}/services`, name: 'Services', parts: [`${P}#services`, `${P}#shared-values`], about: 'What a plugin can ask Sea to do. The names beside them are the script calls.' },
-    { path: `${p}/memory`, name: 'Memory services and ABI', title: 'Memory services and ABI', parts: [`${P}#memory-services-unsafe`, `${P}#abi`], about: 'Read, write and hook the game itself.' },
+    { path: `${p}/memory`, name: 'Memory services and ABI', title: 'Memory services and ABI', parts: [`${P}#memory-services-unsafe`, `${P}#a-page-of-settings`, `${P}#abi`], about: 'Read, write and hook the game itself.' },
   ] },
   { name: 'Ecosystem', pages: [
     { path: '/docs/ecosystem', name: 'Mod ecosystem', parts: ['docs/ECOSYSTEM.md'], about: 'Plugins and mods made for Sea, and how to add yours.' },

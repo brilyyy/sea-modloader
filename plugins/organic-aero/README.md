@@ -34,6 +34,20 @@ the ones Sea has [by default](../../docs/SCRIPTING.md#keys-of-an-open-page).
 
 The plugin writes `config.toml` itself. When you update the mod, keep your own file.
 
+## With the mod environment
+
+If [`environment`](../environment/README.md) is on too, both use the same weather. What it publishes replaces the settings here:
+
+| Value | |
+|---|---|
+| wind | in place of the row Wind, up to 10 m/s |
+| air density | the drag of a real ball, and the curl: thin air slows and bends the ball less |
+| wetness | a wet or dry pitch, while the row Wet grass is on automatic. Rain that starts during the match still counts |
+| seed | the ball of the match: the same seed gives the same ball |
+
+What it does not publish stays as set here. `environment = false` in `config.toml` turns all of this off. The top of the ORGANIC AERO list
+shows when the wind and the air come from there.
+
 ## Limits
 
 - Exact flights, the keeper and long sessions are not checked in every situation. Tell us what looks wrong.

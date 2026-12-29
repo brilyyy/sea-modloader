@@ -5,8 +5,21 @@ use crate::{
     organic::Vec3,
     runtime::{self, NET_NAMES, OrganicAero},
 };
-use hookkit::menu::{self, Act, Get, Item, Press, g3, number, onoff};
 use sea_sdk::Host;
+use sea_sdk::menu::{self, Act, Get, Item, Press, number, onoff};
+
+/// Three digits that count, as `%.3g` of C.
+fn g3(v: f64) -> String {
+    if v == 0.0 {
+        return "0".into();
+    }
+    let decimals = (2 - v.abs().log10().floor() as i32).max(0) as usize;
+    let mut text = format!("{v:.decimals$}");
+    if text.contains('.') {
+        text.truncate(text.trim_end_matches('0').trim_end_matches('.').len());
+    }
+    text
+}
 
 const BALL: usize = 0;
 #[cfg(test)]
@@ -52,6 +65,9 @@ pub struct Live<'a> {
     pub wet: bool,
     pub snow: bool,
     pub wind: [f32; 2],
+    /// The wind and the density of the air (against the measured one) from `environment`.
+    pub env_wind: bool,
+    pub env_air: Option<f32>,
     /// 0 not yet, 1 written, 2 the game's own.
     pub phys_state: u8,
     pub phys_other: u32,
@@ -96,7 +112,7 @@ impl Rows {
         act: Act<Config>,
     ) {
         self.items.push(Item {
-            sec: self.sec,
+            section: self.sec,
             label: label.into(),
             help: help.into(),
             text: Box::new(text),
@@ -941,7 +957,7 @@ fn header(page: usize) -> String {
 fn settings(out: &mut Vec<String>, items: &[Item<Config>], selected: usize, cfg: &mut Config) {
     menu::window(out, items, selected, cfg);
     if let Some(item) = items.get(selected) {
-        menu::what_it_does(out, &item.help);
+        menu::help(out, &item.help);
     }
 }
 
@@ -1057,7 +1073,7 @@ fn aero_status(out: &mut Vec<String>, live: &Live, cfg: &Config) {
             )
         });
         let [x, z] = live.wind.map(f64::from);
-        let mut wind = if a.wind == 0 || !a.enabled {
+        let mut wind = if (a.wind == 0 && !live.env_wind) || !a.enabled {
             "wind: none".to_string()
         } else {
             let speed = x.hypot(z);
@@ -1070,7 +1086,12 @@ fn aero_status(out: &mut Vec<String>, live: &Live, cfg: &Config) {
             };
             format!("wind: {speed:.1} m/s ({:.0} km/h) {way}", speed * 3.6)
         };
-        if live.snow && a.enabled && a.phys && a.rdrag {
+        if live.env_wind {
+            wind.push_str(", from the mod environment");
+        }
+        if let Some(air) = live.env_air {
+            wind.push_str(&format!(", air at {:.0}%", air * 100.0));
+        } else if live.snow && a.enabled && a.phys && a.rdrag {
             wind.push_str(", and snow makes the air denser");
         }
         out.push(wind);

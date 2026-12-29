@@ -5,8 +5,11 @@ use crate::{
     shared::{SHARED, choose},
 };
 use arc_swap::ArcSwap;
-use hookkit::{BASE_PATTERN, BASE_RVA, BUILD, peek, plausible};
 use sea_sdk::{Event, Host, Plugin};
+use sea_sdk::{
+    code,
+    memory::{self, peek, plausible},
+};
 use std::sync::atomic::Ordering::Relaxed;
 use std::{
     collections::VecDeque,
@@ -17,6 +20,11 @@ use std::{
 static CONFIG: OnceLock<ArcSwap<LooseConfig>> = OnceLock::new();
 static LOGS: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
 static STATUS: Mutex<Option<Live>> = Mutex::new(None);
+
+/// The only game build these addresses are for, and the one `find` that gives its base.
+const BUILD: &str = "8d4c47cdba44723b286a9297911e2583ac0b6d0e18d1701fc6085e03428de3b9";
+const BASE_PATTERN: &str = "40 53 48 83 ec 40 f3 0f 10 42 44 48 8b d9";
+const BASE_RVA: usize = 0x8abb30;
 
 const SIG_SITE: &str =
     "8b 9c 24 80 00 00 00 48 8b cf 8b d3 e8 ?? ?? ?? ?? 48 8b 8f 50 6d 00 00 89 41 78 eb 32";
@@ -110,7 +118,7 @@ fn install(host: &Host) -> Result<usize, String> {
     let mut back_bytes = [0u8; 6];
     // SAFETY: verified build.
     unsafe { host.read(back, &mut back_bytes) }.map_err(|e| e.0)?;
-    if !hookkit::matches(BACK_PATTERN, &back_bytes) {
+    if !memory::matches(BACK_PATTERN, &back_bytes) {
         return Err("choice code after the call is not the expected one".into());
     }
     let mut stub = Vec::with_capacity(64);
@@ -126,8 +134,9 @@ fn install(host: &Host) -> Result<usize, String> {
     stub.extend_from_slice(&(back as u64).to_le_bytes());
     stub.extend_from_slice(&[0xff, 0xe0]);
     let near = host.near(jump_at, &stub).map_err(|e| e.0)?;
-    let replacement = hookkit::jump_patch(jump_at, near, 12)?;
-    hookkit::patch_inline(host, jump_at, JUMP_PATTERN, &replacement)?;
+    let replacement = code::jump_patch(jump_at, near, 12)?;
+    // SAFETY: the verified build, and the new code is ready.
+    unsafe { host.patch(jump_at, JUMP_PATTERN, &replacement) }?;
     host.log(&format!("choice code hooked at {jump_at:x} -> {near:x}"));
     Ok(base)
 }
@@ -203,7 +212,7 @@ pub fn start(host: &Host) -> Option<LooseBall> {
     if let Err(e) = host.timer(Some(Duration::from_millis(250))) {
         host.log(&e.0);
     }
-    for key in hookkit::menu::KEYS.iter().chain(&["T", "D"]) {
+    for key in sea_sdk::menu::KEYS.iter().chain(&["T", "D"]) {
         if let Err(e) = host.bind(key, true) {
             host.log(&format!("key {key}: {}", e.0));
         }

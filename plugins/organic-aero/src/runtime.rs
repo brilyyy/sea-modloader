@@ -3,12 +3,16 @@ mod collision;
 use crate::{
     aero::{self, Physics},
     config::{Config, VAR_COUNT},
+    env::{self, Env},
     organic::{self, Rng, Vec3},
     overlay::{Live, Menus},
 };
 use arc_swap::ArcSwap;
-use hookkit::{BASE_PATTERN, BASE_RVA, BUILD, Patch, original, peek, plausible};
-use sea_sdk::{Event, Host, MatchInfo, Plugin};
+use sea_sdk::{Event, Host, MatchInfo, Plugin, Shared};
+use sea_sdk::{
+    code,
+    memory::{self, original, peek, plausible},
+};
 use std::{
     collections::VecDeque,
     sync::{
@@ -20,6 +24,11 @@ use std::{
     },
     time::Duration,
 };
+
+/// The only game build these addresses are for, and the one `find` that gives its base.
+const BUILD: &str = "8d4c47cdba44723b286a9297911e2583ac0b6d0e18d1701fc6085e03428de3b9";
+const BASE_PATTERN: &str = "40 53 48 83 ec 40 f3 0f 10 42 44 48 8b d9";
+const BASE_RVA: usize = 0x8abb30;
 
 static CONFIG: OnceLock<ArcSwap<Config>> = OnceLock::new();
 
@@ -71,6 +80,12 @@ static MATCH_SEQ: AtomicU64 = AtomicU64::new(0);
 static RAIN_PTR: AtomicUsize = AtomicUsize::new(0);
 static WIND_X: AtomicU32 = AtomicU32::new(0);
 static WIND_Z: AtomicU32 = AtomicU32::new(0);
+/// What `environment` publishes, and the parts of it the detours need: the density of the air
+/// (`NaN`: not published) and whether it decides about the wet pitch.
+static ENV: OnceLock<Shared> = OnceLock::new();
+static ENV_AIR: AtomicU32 = AtomicU32::new(f32::NAN.to_bits());
+static ENV_WIND: AtomicBool = AtomicBool::new(false);
+static ENV_PITCH: AtomicBool = AtomicBool::new(false);
 static BALL_TABLE: AtomicUsize = AtomicUsize::new(0);
 
 static LOGS: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
@@ -97,6 +112,13 @@ static LAST_CONTACT: AtomicU32 = AtomicU32::new(0);
 static LAST_LAUNCH: [AtomicU32; 3] = [const { AtomicU32::new(0) }; 3];
 static TOUCH_WHY: OnceLock<String> = OnceLock::new();
 static AERO_WHY: OnceLock<String> = OnceLock::new();
+
+fn environment(cfg: &Config, raining: Option<bool>) -> Env {
+    ENV.get()
+        .filter(|_| cfg.aero.environment)
+        .and_then(Shared::get)
+        .map_or_else(Env::default, |values| Env::new(values, raining))
+}
 
 fn f32_bits(a: &AtomicU32) -> f32 {
     f32::from_bits(a.load(Relaxed))
@@ -130,6 +152,8 @@ pub fn live() -> Live<'static> {
         wet: WET.load(Relaxed),
         snow: WEATHER_SNOW.load(Relaxed),
         wind: [f32_bits(&WIND_X), f32_bits(&WIND_Z)],
+        env_wind: ENV_WIND.load(Relaxed),
+        env_air: Some(f32_bits(&ENV_AIR)).filter(|air| !air.is_nan()),
         phys_state: PHYS_STATE.load(Relaxed),
         phys_other: PHYS_OTHER.load(Relaxed),
         net: NET_STATE.load(Relaxed),
@@ -345,6 +369,13 @@ unsafe extern "system" fn aero_detour(
         let _ = unsafe { next(&mut scr, 0.0, flag, state, &zero, table) };
         let scr = Vec3::from(scr);
         baseline = scr;
+        // Thinner air bends the ball less.
+        let air = f32_bits(&ENV_AIR);
+        if !air.is_nan() {
+            o.x += (o.x - scr.x) * (air - 1.0);
+            o.y += (o.y - scr.y) * (air - 1.0);
+            o.z += (o.z - scr.z) * (air - 1.0);
+        }
         let inertia = IMAGE_BASE
             .load(Relaxed)
             .checked_add(0x349f740)
@@ -397,10 +428,10 @@ unsafe extern "system" fn aero_detour(
         };
         let k = (cfg.aero.p_drag / 0.60) * gv;
         let air = (cfg.aero.p_air / 1.10)
-            * if WEATHER_SNOW.load(Relaxed) {
-                1.05
-            } else {
-                1.0
+            * match f32_bits(&ENV_AIR) {
+                air if !air.is_nan() => air,
+                _ if WEATHER_SNOW.load(Relaxed) => 1.05,
+                _ => 1.0,
             };
         let speed = (h2 + vel.y * vel.y).sqrt();
         let dk = aero::drag_k(speed, k, air);
@@ -418,10 +449,6 @@ unsafe extern "system" fn aero_detour(
     res
 }
 
-struct Installed {
-    patches: Vec<Patch>,
-}
-
 fn find_base(host: &Host) -> Result<usize, String> {
     // SAFETY: verified build.
     let found = unsafe { host.find(BASE_PATTERN) }.map_err(|e| e.0)?;
@@ -437,32 +464,36 @@ fn read_i32(host: &Host, at: usize) -> Result<i32, String> {
     Ok(i32::from_le_bytes(b))
 }
 
-fn install(host: &Host, log: &mut impl FnMut(&str)) -> Result<Installed, String> {
+fn install(host: &Host, log: &mut impl FnMut(&str)) -> Result<(), String> {
     if host.build() != BUILD {
         return Err(format!("unknown game build {}", host.build()));
     }
     let base = find_base(host)?;
     IMAGE_BASE.store(base, Relaxed);
 
-    let mut patches = Vec::new();
+    let mut any = false;
     let mut errors = Vec::new();
     // Organic Ball: redirect the touch call to our detour, keeping the old target for chaining.
     match unsafe { host.find(SIG_TOUCH) }
         .map_err(|e| format!("touch call: {}", e.0))
         .and_then(|touch| {
-            hookkit::patch_call(
-                host,
-                touch,
-                &hookkit::abs_jump(touch_detour as *const () as usize),
-                &TOUCH_ORIGINAL,
-            )
+            // SAFETY: the signature of the verified build is this call, and the detour has its ABI.
+            unsafe {
+                host.patch_call(
+                    touch,
+                    &code::abs_jump(touch_detour as *const () as usize),
+                    &TOUCH_ORIGINAL,
+                )
+            }
+            .map(|target| (touch, target))
+            .map_err(String::from)
         }) {
         Ok(patch) => {
             log(&format!(
                 "touch call at {:x} -> game {:x}",
-                patch.call_site, patch.target
+                patch.0, patch.1
             ));
-            patches.push(patch);
+            any = true;
         }
         Err(e) => {
             log(&format!("touch call not hooked: {e}"));
@@ -475,20 +506,24 @@ fn install(host: &Host, log: &mut impl FnMut(&str)) -> Result<Installed, String>
         .map_err(|e| format!("ball code: {}", e.0))
         .and_then(|found| {
             let site = found + 5;
-            hookkit::patch_call(
-                host,
-                site,
-                &hookkit::abs_jump(aero_detour as *const () as usize),
-                &AERO_ORIGINAL,
-            )
+            // SAFETY: the signature of the verified build is this call, and the detour has its ABI.
+            unsafe {
+                host.patch_call(
+                    site,
+                    &code::abs_jump(aero_detour as *const () as usize),
+                    &AERO_ORIGINAL,
+                )
+            }
+            .map(|target| (site, target))
+            .map_err(String::from)
         }) {
         Ok(patch) => {
             AERO_LINKED.store(true, Relaxed);
             log(&format!(
                 "ball acceleration at {:x} -> game {:x}",
-                patch.call_site, patch.target
+                patch.0, patch.1
             ));
-            patches.push(patch);
+            any = true;
         }
         Err(e) => {
             log(&format!("ball acceleration not hooked: {e}"));
@@ -497,9 +532,9 @@ fn install(host: &Host, log: &mut impl FnMut(&str)) -> Result<Installed, String>
         }
     }
     match collision::install_hit(host, base) {
-        Ok(patch) => {
+        Ok(()) => {
             log("player contacts hooked");
-            patches.push(patch);
+            any = true;
         }
         Err(e) => {
             log(&format!("player contacts unavailable: {e}"));
@@ -508,7 +543,7 @@ fn install(host: &Host, log: &mut impl FnMut(&str)) -> Result<Installed, String>
         }
     }
     let bounce = collision::install_bounce(host, base);
-    let any = bounce.is_ok() || !patches.is_empty();
+    any |= bounce.is_ok();
     match bounce {
         Ok(()) => log("pitch bounce hooked"),
         Err(e) => {
@@ -545,7 +580,7 @@ fn install(host: &Host, log: &mut impl FnMut(&str)) -> Result<Installed, String>
         log("rain switch signature not found: weather fallback only");
     }
 
-    Ok(Installed { patches })
+    Ok(())
 }
 
 // ---------- 60 Hz housekeeping worker ----------
@@ -625,11 +660,11 @@ fn read_raining() -> Option<bool> {
         return None;
     }
     let mut b = [0u8; 8];
-    if !hookkit::read_proc(g, &mut b) {
+    if !memory::read(g, &mut b) {
         return None;
     }
     let a = u64::from_le_bytes(b) as usize;
-    if !plausible(a) || !hookkit::read_proc(a + 0x2c0, &mut b) {
+    if !plausible(a) || !memory::read(a + 0x2c0, &mut b) {
         return None;
     }
     let c = u64::from_le_bytes(b) as usize;
@@ -637,7 +672,7 @@ fn read_raining() -> Option<bool> {
         return None;
     }
     let mut one = [0u8; 1];
-    if !hookkit::read_proc(c + 0x85, &mut one) {
+    if !memory::read(c + 0x85, &mut one) {
         return None;
     }
     Some(one[0] != 0)
@@ -666,21 +701,21 @@ struct Net {
 
 fn read_u32_proc(at: usize) -> Option<u32> {
     let mut b = [0u8; 4];
-    hookkit::read_proc(at, &mut b).then(|| u32::from_le_bytes(b))
+    memory::read(at, &mut b).then(|| u32::from_le_bytes(b))
 }
 fn read_u64_proc(at: usize) -> Option<u64> {
     let mut b = [0u8; 8];
-    hookkit::read_proc(at, &mut b).then(|| u64::from_le_bytes(b))
+    memory::read(at, &mut b).then(|| u64::from_le_bytes(b))
 }
 fn write_f32_proc(at: usize, v: f32) -> bool {
-    hookkit::write_proc(at, &v.to_le_bytes())
+    unsafe { memory::write(at, &v.to_le_bytes()) }
 }
 
 impl Net {
     fn changed(&mut self, base: usize) -> Option<&'static str> {
         let t = base + NET_LIST;
         let mut head = [0u8; 16];
-        if !hookkit::read_proc(t, &mut head) {
+        if !memory::read(t, &mut head) {
             return Some("unknown");
         }
         if u32::from_le_bytes(head[0..4].try_into().unwrap()) as usize != NET_N
@@ -689,15 +724,14 @@ impl Net {
             return Some("unknown");
         }
         let mut list = vec![0u8; NET_N * 0x44];
-        if !hookkit::read_proc(t + 0x10, &mut list) {
+        if !memory::read(t + 0x10, &mut list) {
             return Some("unknown");
         }
         if aero::bytes_sum(&list) != NET_LIST_SUM {
             return Some("net list");
         }
         let mut code = vec![0u8; NET_CODE_LEN];
-        if !hookkit::read_proc(base + NET_CODE, &mut code) || aero::bytes_sum(&code) != NET_CODE_SUM
-        {
+        if !memory::read(base + NET_CODE, &mut code) || aero::bytes_sum(&code) != NET_CODE_SUM {
             return Some("net code");
         }
         if self.orig.is_none() {
@@ -731,7 +765,7 @@ impl Net {
     fn built(&self, base: usize) -> Option<usize> {
         let s = base + NET_LIVE;
         let mut b = [0u8; 9];
-        if !hookkit::read_proc(s, &mut b) || b[8] == 0 {
+        if !memory::read(s, &mut b) || b[8] == 0 {
             return None;
         }
         let d = u64::from_le_bytes(b[0..8].try_into().unwrap()) as usize;
@@ -831,8 +865,7 @@ impl Net {
     }
 }
 
-fn worker_loop(installed: Installed) {
-    let _keep = installed.patches;
+fn worker_loop() {
     let base = IMAGE_BASE.load(Relaxed);
     let mut rain = RainState::default();
     let mut phys = Physics::default();
@@ -859,11 +892,20 @@ fn worker_loop(installed: Installed) {
             nrng = Rng(AERO_RNG.load(Relaxed) | 1);
         }
         rain.step(read_raining());
-        let wet =
-            cfg.aero.wet == 2 || (cfg.aero.wet == 0 && rain.wet_now(WEATHER_RAIN.load(Relaxed)));
+        let env = environment(&cfg, rain.state);
+        let auto_wet = env
+            .wet
+            .unwrap_or_else(|| rain.wet_now(WEATHER_RAIN.load(Relaxed)));
+        let wet = cfg.aero.wet == 2 || (cfg.aero.wet == 0 && auto_wet);
+        ENV_PITCH.store(env.wet.is_some(), Relaxed);
+        ENV_WIND.store(env.wind.is_some(), Relaxed);
+        store_f32(&ENV_AIR, env.air.unwrap_or(f32::NAN));
         WET.store(wet, Relaxed);
         set_topup(aero::share_topup(&cfg.aero));
-        if cfg.aero.enabled && cfg.aero.wind > 0 {
+        if let Some(wind) = env.wind {
+            store_f32(&WIND_X, wind[0]);
+            store_f32(&WIND_Z, wind[1]);
+        } else if cfg.aero.enabled && cfg.aero.wind > 0 {
             if wind_base == 0.0 {
                 let u = nrng.next_f32() * 0.5 + 0.5;
                 let open = (2.553 * (-2.0 * (1.0 - u * 0.999).ln()).sqrt()).min(9.0);
@@ -902,7 +944,7 @@ fn worker_loop(installed: Installed) {
             !(cfg.aero.enabled && cfg.aero.phys) && phys.written.iter().any(Option::is_some);
         if (idle <= 30 || restoring) && plausible(table_ptr) {
             let mut bytes = [0u8; 0x300];
-            if hookkit::read_proc(table_ptr, &mut bytes) {
+            if memory::read(table_ptr, &mut bytes) {
                 let mut table = [0.0f32; 192];
                 for (i, slot) in table.iter_mut().enumerate() {
                     *slot = f32::from_le_bytes(bytes[4 * i..4 * i + 4].try_into().unwrap());
@@ -916,7 +958,7 @@ fn worker_loop(installed: Installed) {
                         WEATHER_SNOW.load(Relaxed),
                     );
                     for (off, v) in changed {
-                        let _ = hookkit::write_proc(table_ptr + off, &v.to_le_bytes());
+                        let _ = unsafe { memory::write(table_ptr + off, &v.to_le_bytes()) };
                     }
                     let on = cfg.aero.enabled && cfg.aero.phys;
                     PHYS_STATE.store(if on { 1 } else { 2 }, Relaxed);
@@ -935,6 +977,8 @@ fn worker_loop(installed: Installed) {
 pub struct OrganicAero {
     counts: (u32, u64),
     lines: u32,
+    /// The seed of `environment` the ball of this match came from.
+    seed: Option<u32>,
     pub menus: Menus,
 }
 
@@ -963,6 +1007,12 @@ impl Plugin for OrganicAero {
                 new_match_values();
             }
             Event::Timer => {
+                // `environment` can publish the seed of a match after this plugin heard of the match.
+                let seed = live_config().and_then(|c| environment(&c, None).seed);
+                if seed != self.seed {
+                    self.seed = seed;
+                    new_match_values();
+                }
                 drain_logs(host);
                 crate::calibration::drain(host);
                 if live_config().is_some_and(|c| c.aero.log) {
@@ -985,7 +1035,11 @@ fn set_weather(info: &MatchInfo) {
 
 fn new_match_values() {
     let Some(cfg) = live_config() else { return };
-    let mut rng = Rng(TOUCH_RNG.load(Relaxed).wrapping_add(0x9e37_79b9) | 1);
+    // The same seed gives the same ball.
+    let mut rng = Rng(match environment(&cfg, None).seed {
+        Some(seed) => (seed + 1).wrapping_mul(0x9e37_79b9),
+        None => TOUCH_RNG.load(Relaxed).wrapping_add(0x9e37_79b9),
+    } | 1);
     let vars: [f32; 13] = std::array::from_fn(|i| organic::ball_value(&cfg.organic, i, &mut rng));
     set_vars(vars);
     TOUCH_RNG.store(rng.0, Relaxed);
@@ -1005,25 +1059,26 @@ pub fn start(host: &Host) -> Option<OrganicAero> {
     if let Ok(time) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
         TOUCH_RNG.store(time.subsec_nanos() | 1, Relaxed);
     }
-    let patches = match install(host, &mut |line| host.log(line)) {
-        Ok(installed) => installed,
-        Err(e) => {
-            host.log(&format!("organic-aero refused: {e}"));
-            return None;
-        }
-    };
+    if let Err(e) = install(host, &mut |line| host.log(line)) {
+        host.log(&format!("organic-aero refused: {e}"));
+        return None;
+    }
+    match host.shared(env::TOPIC) {
+        Ok(shared) => drop(ENV.set(shared)),
+        Err(e) => host.log(&format!("environment not read: {e}")),
+    }
     // Randomize this match's ball values immediately as well.
     new_match_values();
     if let Err(e) = std::thread::Builder::new()
         .name("organic-aero".into())
-        .spawn(move || worker_loop(patches))
+        .spawn(worker_loop)
     {
         host.log(&format!("organic-aero worker failed to start: {e}"));
     }
     if let Err(e) = host.timer(Some(Duration::from_millis(250))) {
         host.log(&e.0);
     }
-    for key in hookkit::menu::KEYS.iter().chain(&["B"]) {
+    for key in sea_sdk::menu::KEYS.iter().chain(&["B"]) {
         if let Err(e) = host.bind(key, true) {
             host.log(&format!("key {key}: {}", e.0));
         }

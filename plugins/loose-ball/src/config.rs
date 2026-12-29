@@ -135,7 +135,7 @@ pub fn parse(text: &str, log: &mut impl FnMut(&str)) -> LooseConfig {
 
 /// `config.toml` as the overlay saves it; the shipped file is this text for the defaults.
 pub fn config_text(c: &LooseConfig) -> String {
-    let n = |v: f32| hookkit::menu::number(v, 2);
+    let n = |v: f32| sea_sdk::menu::number(v, 2);
     let mut s = String::from(
         "# Loose Ball 3.9. Read when the game starts; the overlay rewrites this file.\n\
          # Values out of range are clamped and logged.\n[loose_ball]\n",

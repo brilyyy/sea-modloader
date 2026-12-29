@@ -1,7 +1,8 @@
 # environment
 
 Publishes the weather around the pitch, so that other mods can use the same wind, temperature and rain.
-It is a native plugin ([what that means](../../docs/PLUGINS.md)). It changes nothing in the game by itself: a mod has to read the values.
+It is a native plugin ([what that means](../../docs/PLUGINS.md)). It changes nothing in the game by itself: a mod has to read the values,
+as [`organic-aero`](../organic-aero/README.md#with-the-mod-environment) does.
 The game is not known to have wind, so the plugin makes it up, anew for each match.
 
 ## Install

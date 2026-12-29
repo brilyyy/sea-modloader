@@ -49,25 +49,26 @@ pub(super) fn hit_refused(why: &str) {
     let _ = HIT_WHY.set(why.into());
 }
 
-pub(super) fn install_hit(host: &Host, base: usize) -> Result<Patch, String> {
+pub(super) fn install_hit(host: &Host, base: usize) -> Result<(), String> {
     let mut bytes = [0u8; 16];
     // SAFETY: verified image, check the game's surrounding calls and the original target.
     unsafe { host.read(base + HIT_SITE, &mut bytes) }.map_err(|e| e.0)?;
-    if hookkit::call_target(base + HIT_SITE, &bytes) != Some(base + PREDICT_FN)
-        || !hookkit::matches("48 8b 4f 20 8b d3 e8 6d c4 44 00", &bytes[5..])
+    if code::call_target(base + HIT_SITE, &bytes) != Some(base + PREDICT_FN)
+        || !memory::matches("48 8b 4f 20 8b d3 e8 6d c4 44 00", &bytes[5..])
     {
         return Err("prediction call already changed".into());
     }
     // SAFETY: the match object is in RDI at this call and holds the player records.
     unsafe { host.read(base + PREDICT_FN, &mut bytes) }.map_err(|e| e.0)?;
-    if !hookkit::matches("4c 8b dc 55 56 49 8d ab 48 ff ff ff 48 81 ec a8", &bytes) {
+    if !memory::matches("4c 8b dc 55 56 49 8d ab 48 ff ff ff 48 81 ec a8", &bytes) {
         return Err("unexpected prediction routine".into());
     }
     let mut stub = vec![0x48, 0x89, 0xfa]; // mov rdx,rdi
-    stub.extend(hookkit::abs_jump(predict as *const () as usize));
-    let patch = hookkit::patch_call(host, base + HIT_SITE, &stub, &PREDICT)?;
+    stub.extend(code::abs_jump(predict as *const () as usize));
+    // SAFETY: the call and the routine behind it were checked, and the stub calls a detour of its ABI.
+    unsafe { host.patch_call(base + HIT_SITE, &stub, &PREDICT) }?;
     HIT_ACTIVE.store(true, Relaxed);
-    Ok(patch)
+    Ok(())
 }
 
 pub(super) fn install_bounce(host: &Host, base: usize) -> Result<(), String> {
@@ -75,7 +76,7 @@ pub(super) fn install_bounce(host: &Host, base: usize) -> Result<(), String> {
     let mut stores = [0u8; 16];
     // SAFETY: the verified function stores all three components before a common epilogue.
     unsafe { host.read(site, &mut stores) }.map_err(|e| e.0)?;
-    if !hookkit::matches(VELOCITY, &stores) {
+    if !memory::matches(VELOCITY, &stores) {
         return Err("bounce store already changed".into());
     }
     // Replay the non-relative stores first. The caller already reserves Win64 shadow space.
@@ -84,12 +85,13 @@ pub(super) fn install_bounce(host: &Host, base: usize) -> Result<(), String> {
     stub.extend([
         0x48, 0x89, 0xf1, 0x48, 0x8d, 0x54, 0x24, 0x60, 0x49, 0x89, 0xd8,
     ]);
-    stub.extend(hookkit::abs_jump(landing as *const () as usize));
+    stub.extend(code::abs_jump(landing as *const () as usize));
     let page = host.near(site, &stub).map_err(|e| e.0)?;
     let mut replacement = [0x90; 16];
     replacement[0] = 0xe8;
-    replacement[1..5].copy_from_slice(&hookkit::call_disp(site, page)?);
-    hookkit::patch_inline(host, site, VELOCITY, &replacement)?;
+    replacement[1..5].copy_from_slice(&code::rel32(site + 5, page)?);
+    // SAFETY: the verified build, and the new code is ready.
+    unsafe { host.patch(site, VELOCITY, &replacement) }?;
     BOUNCE.store(true, Relaxed);
     Ok(())
 }
@@ -368,6 +370,7 @@ impl Landing {
                 || (self.pitch == 3
                     && cfg.rain == 1
                     && cfg.wet != 1
+                    && !ENV_PITCH.load(Relaxed)
                     && !WEATHER_SNOW.load(Relaxed));
             let mu = if wet {
                 0.35
@@ -579,16 +582,13 @@ mod tests {
             bytes
         };
         assert_eq!(
-            hookkit::call_target(HIT_SITE, &read(HIT_SITE)),
+            code::call_target(HIT_SITE, &read(HIT_SITE)),
             Some(PREDICT_FN)
         );
-        assert!(hookkit::matches(VELOCITY, &read(STORE)));
-        assert!(hookkit::matches(SIG_AERO, &read(0x8764eb)));
-        assert!(hookkit::matches(SIG_TOUCH, &read(0x425343)));
-        assert_eq!(
-            hookkit::call_target(0x425343, &read(0x425343)),
-            Some(0x865d70)
-        );
-        assert!(hookkit::matches("4c 8b 71 08", &read(0x865d88)));
+        assert!(memory::matches(VELOCITY, &read(STORE)));
+        assert!(memory::matches(SIG_AERO, &read(0x8764eb)));
+        assert!(memory::matches(SIG_TOUCH, &read(0x425343)));
+        assert_eq!(code::call_target(0x425343, &read(0x425343)), Some(0x865d70));
+        assert!(memory::matches("4c 8b 71 08", &read(0x865d88)));
     }
 }

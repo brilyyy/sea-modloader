@@ -128,6 +128,14 @@ fn page_after(page: usize, row: usize, script: &str, variant: usize) -> String {
 }
 
 #[test]
+fn three_digits() {
+    assert_eq!(
+        (g3(2.29004), g3(50.0), g3(0.0)),
+        ("2.29".into(), "50".into(), "0".into())
+    );
+}
+
+#[test]
 fn row_counts_keys_and_presets() {
     for (page, count) in ROWS.into_iter().enumerate() {
         assert_eq!(rows(page, &Live::default()).len(), count);
@@ -164,6 +172,8 @@ fn every_page_fits_with_the_largest_values() {
         phys_state: 2,
         shares: [10.0; 5],
         vars: [1.6; VAR_COUNT],
+        env_wind: true,
+        env_air: Some(1.5),
         wind: [-10.0, -10.0],
         snow: true,
         net: 2,

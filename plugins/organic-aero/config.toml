@@ -91,6 +91,7 @@ rbounce = true                # real pitch bounce
 wet = 0                       # wet pitch: 0 auto, 1 dry, 2 wet
 rain = 1                      # in rain: 1 real wet pitch, 2 soaked (the game's own)
 wind = 2                      # 0 off, 1 calm, 2 real matchday, 3 windy, 4 storm
+environment = true            # use the wind, air, wet pitch and seed of the mod environment
 bite = 100                    # backspin bite, 100..200 %
 net = true                    # soft goal net
 p_air = 1.1                   # air resistance, x the game's, 0.10..3.00 (1 = the game's own)

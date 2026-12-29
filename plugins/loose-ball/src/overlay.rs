@@ -4,14 +4,14 @@ use crate::{
     logic::Live,
     runtime::{self, LooseBall},
 };
-use hookkit::menu::{self, Act, Get, Item, Press, number, onoff};
 use sea_sdk::Host;
+use sea_sdk::menu::{self, Act, Get, Item, Press, number, onoff};
 
 const HEADER: &str = "LOOSE BALL 3.9    6 / 7 = row   8 / 9 = -1 / +1   {key:PageDown} / {key:PageUp} = -5 / +5   0 = save";
 
 fn rows() -> Vec<Item<LooseConfig>> {
     let item = |label: &str, help: &str, text, act| Item {
-        sec: "",
+        section: "",
         label: label.into(),
         help: help.into(),
         text,

@@ -136,6 +136,8 @@ pub struct AeroConfig {
     pub hook: f32,
     pub phys: bool,
     pub rdrag: bool,
+    /// Use what the mod `environment` publishes.
+    pub environment: bool,
     pub fool_t: f32,
     pub fool_d: f32,
     pub fool_q: f32,
@@ -182,6 +184,7 @@ impl Default for AeroConfig {
             hook: 1.0,
             phys: true,
             rdrag: true,
+            environment: true,
             fool_t: 0.9,
             fool_d: 2.0,
             fool_q: 120.0,
@@ -393,6 +396,7 @@ fn parse_aero(table: &Table, a: &mut AeroConfig, log: &mut impl FnMut(&str)) {
             "hook" => f32_value(v, 0.0, 5.0, &mut a.hook, log, key),
             "phys" => bool_value(v, &mut a.phys),
             "rdrag" => bool_value(v, &mut a.rdrag),
+            "environment" => bool_value(v, &mut a.environment),
             "fool_t" => f32_value(v, 0.0, 5.0, &mut a.fool_t, log, key),
             "fool_d" => f32_value(v, 0.0, 10.0, &mut a.fool_d, log, key),
             "fool_q" => f32_value(v, 0.0, 600.0, &mut a.fool_q, log, key),
@@ -520,7 +524,7 @@ fn put(s: &mut String, key: &str, value: impl std::fmt::Display, comment: &str) 
 /// `config.toml` as the overlay saves it; the shipped file is this text for the defaults.
 pub fn config_text(cfg: &Config) -> String {
     let (o, a, h) = (&cfg.organic, &cfg.aero, &cfg.hit);
-    let n = |v: f32| hookkit::menu::number(v, 4);
+    let n = |v: f32| sea_sdk::menu::number(v, 4);
     let mut s = String::from(
         "# Organic Ball 0.36 + Organic Aero 0.42, with their defaults.\n\
          # Read when the game starts; the overlay rewrites this file. Values out of range are clamped and logged.\n\
@@ -715,6 +719,12 @@ pub fn config_text(cfg: &Config) -> String {
         "wind",
         a.wind,
         "0 off, 1 calm, 2 real matchday, 3 windy, 4 storm",
+    );
+    put(
+        &mut s,
+        "environment",
+        a.environment,
+        "use the wind, air, wet pitch and seed of the mod environment",
     );
     put(&mut s, "bite", n(a.bite), "backspin bite, 100..200 %");
     put(&mut s, "net", a.net, "soft goal net");

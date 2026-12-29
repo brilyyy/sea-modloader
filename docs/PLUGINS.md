@@ -242,6 +242,7 @@ fn blocks(host: &Host) -> Result<(), Error> {
 | `write(address, &bytes)` | also read-only and code pages; protection is restored |
 | `hook(address, pattern, detour, &ORIGINAL)` | permanent inline hook, other threads suspended |
 | `patch(address, pattern, &bytes)` | replaces code, such as one `call`, if `pattern` still matches there; other threads suspended |
+| `patch_call(address, &code, &ORIGINAL)` | sends the `call` at `address` to `code`, which it puts in such a page, and gives the function that was called |
 | `near(address, &code)` | puts at most 4,096 bytes of code in a new executable page that a `rel32` at `address` reaches, and gives its address |
 
 `crates/sea-sdk/examples/hook_own.rs` uses all of them. `patch` and `near` came with ABI 1.5 (Sea 0.23.0). For `patch`, `pattern` and
@@ -252,6 +253,15 @@ fn blocks(host: &Host) -> Result<(), Error> {
 
 A hook cannot be removed while the plugin runs. If the plugin is refused, Sea takes back its hooks and patches, the last first. It leaves a
 place that something else has changed since, and says so in the log. What `write` changed stays.
+
+`sea_sdk::code` makes the bytes of jumps and calls. A detour or a thread of your own cannot use `Host`; there `sea_sdk::memory` reads and
+writes, and says when an address is wrong. Both came with `sea-sdk` 0.4.0.
+
+## A page of settings
+
+`sea_sdk::menu` makes the overlay page of a plugin with many settings: rows that scroll, the help of the selected row, off and on, and a
+safe save of `config.toml`. [`organic-aero`](../plugins/organic-aero/README.md) and [`loose-ball`](../plugins/loose-ball/README.md) use it.
+It came with `sea-sdk` 0.4.0.
 
 ## What a plugin can break
 
@@ -268,5 +278,5 @@ Everything. In particular:
 ## ABI
 
 `sea_sdk::abi` is the whole contract. It holds `repr(C)` records that start with their size. New fields come only
-at the end. A plugin has one export, `sea_plugin`. The version is 1.5. A plugin built with `sea-sdk` 0.3.0 has ABI 1.5, and an older Sea refuses it. A plugin keeps working with a newer Sea of the
+at the end. A plugin has one export, `sea_plugin`. The version is 1.5. A plugin built with `sea-sdk` 0.3.0 or 0.4.0 has ABI 1.5, and an older Sea refuses it. A plugin keeps working with a newer Sea of the
 same major version. There is no C header yet.

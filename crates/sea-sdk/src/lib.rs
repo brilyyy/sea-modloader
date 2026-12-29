@@ -21,6 +21,9 @@
 #![deny(unsafe_op_in_unsafe_fn)]
 
 pub mod abi;
+pub mod code;
+pub mod memory;
+pub mod menu;
 mod nav;
 mod plugin;
 mod shared;
