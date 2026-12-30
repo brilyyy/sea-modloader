@@ -1,35 +1,22 @@
-//! Shows what a plugin gets from `environment`: the shared block `environment:env`, read twice a
-//! second, and the message of the same name. For trying both; it changes nothing in the game.
+//! Shows what a plugin gets of the weather `sea:env`: the shared block, read twice a second, and the message.
+//! It also says whether a weather engine is active. For trying both; it changes nothing in the game.
 #![forbid(unsafe_code)]
 
-use sea_sdk::{Event, Host, Plugin, Shared, export_plugin};
+use sea_sdk::{
+    Event, Host, Plugin, Shared,
+    env::{NAMES, TOPIC},
+    export_plugin,
+};
 use std::{fmt::Write, time::Duration};
 
-/// The places of the block, as in the README of `environment`.
-const NAMES: [&str; 16] = [
-    "wind_x",
-    "wind_z",
-    "wind",
-    "temperature",
-    "humidity",
-    "pressure",
-    "air_density",
-    "rain",
-    "snow",
-    "wetness",
-    "cloud",
-    "night",
-    "altitude",
-    "seed",
-    "grass_length",
-    "pitch_condition",
-];
-const TOPIC: &str = "environment:env";
-
 fn text(values: Option<[f32; NAMES.len()]>, version: u32, message: &str) -> String {
-    let mut out = format!("environment test, block version {version}\n");
+    let engine = match values {
+        Some(_) => "weather engine: active",
+        None => "no weather engine: mods use their own constants",
+    };
+    let mut out = format!("environment test, block version {version}\n{engine}\n");
     match values {
-        None => out.push_str("block: nothing published\n"),
+        None => {}
         Some(values) => {
             for (name, value) in NAMES.iter().zip(values) {
                 let _ = match value.is_nan() {
@@ -98,10 +85,11 @@ mod tests {
 
     #[test]
     fn unset_and_missing_values_are_named() {
-        assert!(text(None, 0, "none yet").contains("nothing published"));
+        assert!(text(None, 0, "none yet").contains("no weather engine"));
         let mut values = [f32::NAN; NAMES.len()];
         values[3] = 26.0;
         let page = text(Some(values), 2, "{}");
+        assert!(page.contains("weather engine: active"));
         assert!(page.contains("temperature: 26.00") && page.contains("wind: not set"));
         assert!(page.lines().count() <= 40);
     }

@@ -17,15 +17,16 @@ impl Publisher {
     /// than [`SHARED_VALUES`] are cut off. Takes effect at once, also when the plugin is refused.
     pub fn set(&mut self, values: &[f32]) {
         let SharedBlock { seq, data } = self.0;
-        let old = seq.load(Ordering::Relaxed);
-        seq.store(old.wrapping_add(1), Ordering::Relaxed);
+        // Odd already after a clear.
+        let busy = seq.load(Ordering::Relaxed) | 1;
+        seq.store(busy, Ordering::Relaxed);
         fence(Ordering::Release);
         for (at, slot) in data.iter().enumerate() {
             let value = values.get(at).copied().unwrap_or(f32::NAN);
             slot.store(value.to_bits(), Ordering::Relaxed);
         }
         // Never back to 0, which means "nothing published".
-        seq.store(old.wrapping_add(2).max(2), Ordering::Release);
+        seq.store(busy.wrapping_add(1).max(2), Ordering::Release);
     }
 }
 
@@ -39,7 +40,8 @@ impl Shared {
     }
 
     /// The first `N` values of one [`Publisher::set`], `NaN` where not set. `None`: nothing was
-    /// published yet, or the writer was busy at every try.
+    /// published yet, the writer was busy at every try, or Sea emptied the block because its writer
+    /// stopped.
     pub fn get<const N: usize>(&self) -> Option<[f32; N]> {
         const { assert!(N <= SHARED_VALUES) };
         let SharedBlock { seq, data } = self.0;
@@ -77,7 +79,7 @@ impl Shared {
     }
 
     /// Changes with every [`Publisher::set`], 0 before the first one. A number that stays for long
-    /// means the publisher stopped.
+    /// means the publisher stopped. It is odd in a block that Sea emptied.
     pub fn version(&self) -> u32 {
         self.0.seq.load(Ordering::Acquire)
     }

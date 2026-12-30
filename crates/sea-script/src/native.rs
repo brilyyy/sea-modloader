@@ -17,6 +17,7 @@ use crate::{
     vm::{Budget, LOG_MESSAGE_LIMIT, Logger, mod_logger, set_rule},
 };
 use mlua::{FromLua, Lua, Table, Value};
+use sea_sdk::env;
 use serde_json::Value as Json;
 use std::{
     cell::{Cell, OnceCell, RefCell},
@@ -235,11 +236,10 @@ pub struct Native {
 }
 
 impl Native {
-    /// Same limit of 100 lines as a script has.
     /// The full name of a shared block: `<this mod>:<name>` for one it writes, else the topic as
-    /// given.
+    /// given. [`env::TOPIC`] is Sea's name, for the weather engine: see [`Native::claim_env`].
     pub fn block_name(&self, name: &str, own: bool) -> Result<String, String> {
-        if own {
+        if own && name != env::TOPIC {
             messages::check_name(name)?;
             Ok(format!("{}:{name}", self.id))
         } else {
@@ -248,6 +248,13 @@ impl Native {
         }
     }
 
+    /// Makes this plugin the weather engine, before it gets the block [`env::TOPIC`] to write.
+    /// When it is refused, panics or gets no more events, `clear` empties the block.
+    pub fn claim_env(&self, clear: fn()) -> Result<(), String> {
+        self.shared.bus.claim_env(self.slot, clear)
+    }
+
+    /// Same limit of 100 lines as a script has.
     pub fn log(&self, message: &str) {
         (self.log)(message);
     }
@@ -343,7 +350,15 @@ impl Native {
 
     /// As `ctx.emit`; `value` is JSON.
     pub fn emit(&self, name: &str, value: &str, keep: bool) -> Result<(), String> {
-        self.link.emit(name, messages::check_json(value)?, keep)
+        let value = messages::check_json(value)?;
+        if name != env::TOPIC {
+            return self.link.emit(name, value, keep);
+        }
+        if !self.shared.bus.is_engine(self.slot) {
+            return Err(format!("only the plugin that publishes {name} sends it"));
+        }
+        self.link.emit_env(value, keep);
+        Ok(())
     }
 
     /// Asks for [`PluginEvent::Message`] of `<mod id>:<name>`, or stops it.
@@ -533,6 +548,7 @@ impl Active {
             self.stopped = true;
             self.native.timer.set(None);
             shared.bus.stop(self.native.link.end);
+            shared.bus.release_env(self.native.slot);
             shared.update(|slots| slots[self.native.slot].failed = Some("stopped"));
             self.native.log("plugin gets no more events");
         }
@@ -612,6 +628,7 @@ fn load_plugins(
             });
         } else {
             native.silence();
+            shared.bus.release_env(native.slot);
             shared.update(|slots| slots[native.slot].failed = Some("did not load"));
         }
     }

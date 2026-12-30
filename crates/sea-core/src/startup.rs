@@ -68,6 +68,20 @@ fn init() -> io::Result<()> {
         Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
         Err(e) => return writeln!(log, "sea.toml: {e}"),
     };
+    match SETTINGS_RESULT.get() {
+        Some(Ok(true)) => writeln!(log, "settings: applied [settings] in memory")?,
+        Some(Err(e)) => writeln!(log, "settings disabled: {e}")?,
+        None if src
+            .parse::<toml::Table>()
+            .is_ok_and(|t| t.contains_key("settings")) =>
+        {
+            writeln!(
+                log,
+                "settings: no startup callback yet; check sea-patcher.exe status"
+            )?
+        }
+        _ => {}
+    }
     let Settings {
         probe,
         match_probe,
@@ -293,4 +307,38 @@ fn install_script_hooks(base: usize, log: &mut fs::File) -> io::Result<()> {
         writeln!(log, "game.video unavailable: {e}")?;
     }
     Ok(())
+}
+
+// The patcher calls this on the game's thread, before it copies the display settings.
+// The worker may still be scanning CPK signatures at this point.
+static SETTINGS_RESULT: std::sync::OnceLock<Result<bool, String>> = std::sync::OnceLock::new();
+
+#[unsafe(no_mangle)]
+extern "system" fn sea_settings(address: usize) {
+    crate::last_error::preserve(|| {
+        let result = catch_unwind(|| override_settings(address))
+            .unwrap_or_else(|_| Err("settings panic".into()));
+        let _ = SETTINGS_RESULT.set(result);
+    });
+}
+
+fn override_settings(address: usize) -> Result<bool, String> {
+    let (base, end) = memory::image().map_err(|e| e.to_string())?;
+    if address != base + 0x36f0570 || address + 20 > end {
+        return Err("unexpected settings address".into());
+    }
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let src = match fs::read_to_string(exe.with_file_name("sea").join("sea.toml")) {
+        Ok(src) => src,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Err(e) => return Err(e.to_string()),
+    };
+    let mut header = [0; 20];
+    memory::read(address, &mut header).map_err(|e| e.to_string())?;
+    if !crate::game::settings::apply(&src, &mut header)? {
+        return Ok(false);
+    }
+    // SAFETY: the stub owns the validated WECF buffer until the caller resumes at 00404d9c.
+    unsafe { memory::write_data(&[(address + 8, &header[8..])]) }.map_err(|e| e.to_string())?;
+    Ok(true)
 }

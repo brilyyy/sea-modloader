@@ -53,13 +53,16 @@ const FIELDS: [Field; SETTINGS] = [
 const CHOICE: Target = at(record::STADIUM_CHOICE, 2);
 /// Indexes into [`FIELDS`].
 const STADIUM: usize = 0;
+const TIME: usize = 1;
 const WEATHER: usize = 2;
 const SEASON: usize = 3;
+const FIXED: u32 = 2;
 const SNOW: u32 = 2;
 const WINTER: u32 = 1;
 /// The game's weather and variant for each name `weather` accepts, in the same order: fine, rain,
-/// snow, cloudy. All are pairs the game's own weather roll (0154f670) produces.
-const WEATHERS: [(u32, u32); 4] = [(0, 0), (1, 2), (SNOW, 2), (1, 0)];
+/// snow, cloudy, rain_later, snow_later. The game's own weather roll (0154f670) produces all but the last,
+/// which passes the same checks for later rain.
+const WEATHERS: [(u32, u32); 6] = [(0, 0), (1, 2), (SNOW, 2), (1, 0), (1, 1), (SNOW, 1)];
 /// The season as the menu has it. S still holds its reset value at the first commit.
 const SEASON_CHOICE: Target = at(0x44, 4);
 /// The rain or snow variant, which only M has.
@@ -76,6 +79,13 @@ fn get(m: &[u8; IMAGE], Target { offset, width }: Target) -> u32 {
 pub fn committed(m: &[u8; IMAGE]) -> Option<Committed> {
     let team = |offset| record::team_id(get(m, at(offset, 4)));
     let [home, away] = record::TEAMS;
+    // The places in `sea_script::CHOICES`. The meaning of the two tokens comes from static analysis.
+    let choice = match get(m, CHOICE) {
+        0xfffd => 0,
+        0xfffe => 1,
+        0xffff => 3,
+        _ => FIXED,
+    };
     Some(Committed {
         home: team(home)?,
         away: team(away)?,
@@ -87,6 +97,9 @@ pub fn committed(m: &[u8; IMAGE]) -> Option<Committed> {
         },
         season: get(m, SEASON_CHOICE),
         stage: Some(get(m, at(record::STAGE, 4))).filter(|&stage| stage != record::NO_STAGE),
+        choice,
+        // The menu, as with the season.
+        time: get(m, FIELDS[TIME].targets[0]),
     })
 }
 
@@ -100,13 +113,16 @@ pub fn pretend(m: &mut Committed, pretend: Option<(u16, u32)>) {
     }
 }
 
-/// The stadium and season a rule replaced. Later commits of the same match see the rule's values,
+/// The stadium, its menu choice, the season and the time a rule replaced. Later commits of the same match see the rule's values,
 /// but `when` means the game's.
 pub struct Replaced {
     teams: [u32; 2],
     /// The game's value and the one the rule put there.
     stadium: Option<(u32, u32)>,
+    /// The menu's choice: the stadium rule writes a fixed one over it.
+    choice: u32,
     season: Option<(u32, u32)>,
+    time: Option<(u32, u32)>,
 }
 
 impl Replaced {
@@ -115,16 +131,26 @@ impl Replaced {
         let replaced = Self {
             teams: [m.home, m.away],
             stadium: pair(STADIUM, m.stadium),
+            choice: m.choice,
             season: pair(SEASON, m.season),
+            time: pair(TIME, m.time),
         };
-        (replaced.stadium.is_some() || replaced.season.is_some()).then_some(replaced)
+        let any = [replaced.stadium, replaced.season, replaced.time];
+        any.iter().any(Option::is_some).then_some(replaced)
     }
 
     pub fn restore(&self, m: &mut Committed) {
         if self.teams != [m.home, m.away] {
             return;
         }
-        for (value, pair) in [(&mut m.stadium, self.stadium), (&mut m.season, self.season)] {
+        if m.choice == FIXED && self.stadium.is_some_and(|(_, rule)| m.stadium == rule) {
+            m.choice = self.choice;
+        }
+        for (value, pair) in [
+            (&mut m.stadium, self.stadium),
+            (&mut m.season, self.season),
+            (&mut m.time, self.time),
+        ] {
             if let Some((game, rule)) = pair
                 && *value == rule
             {
@@ -164,13 +190,15 @@ pub fn plan(m: &[u8; IMAGE], decided: &Decided) -> Result<Plan, String> {
 
 /// Each setting is decided on its own, so two rules can ask for snow in summer: one is dropped.
 fn drop_snow_outside_winter(m: &[u8; IMAGE], decided: &mut Decided, changes: &mut Vec<String>) {
-    // S is what the match reads.
-    let after = |index: usize| {
-        decided[index]
-            .as_ref()
-            .map_or_else(|| get(m, FIELDS[index].targets[1]), |(value, _)| *value)
-    };
-    if after(WEATHER) != SNOW || after(SEASON) == WINTER {
+    // S is what the match reads. A rule's weather is a place in `WEATHERS`.
+    let weather = decided[WEATHER].as_ref().map_or_else(
+        || get(m, FIELDS[WEATHER].targets[1]),
+        |(value, _)| WEATHERS[*value as usize].0,
+    );
+    let season = decided[SEASON]
+        .as_ref()
+        .map_or_else(|| get(m, FIELDS[SEASON].targets[1]), |(value, _)| *value);
+    if weather != SNOW || season == WINTER {
         return;
     }
     let index = if decided[WEATHER].is_some() {

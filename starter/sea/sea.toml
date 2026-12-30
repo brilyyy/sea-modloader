@@ -2,7 +2,7 @@
 
 [sea]
 # The Sea version this file was written for. Sea warns in sea.log when it does not fit.
-version = "0.23.0"
+version = "0.25.0"
 # Active mods (folders in sea/mods). If two change the same thing, the first one wins.
 # Write "native:<id>" to also let the mod's plugin.dll run, with full access to your computer.
 mods = []
@@ -34,3 +34,15 @@ cpk_prepare = false
 match = false
 # Report exhibitions to mods as matches of this tournament and stage (53: a final), for trying mods.
 # pretend = { tournament = 4, stage = 53 }
+
+# Optional game overrides. Uncomment the table and only the keys you want.
+# fps and replay_fps take 30 or 60. vsync takes 0 (Off), 1 (On 1) or 2 (On 2).
+# [settings]
+# width = 1920
+# height = 1080
+# fullscreen = false
+# hdr = false
+# fps = 60
+# replay_fps = 60
+# vsync = 1
+# xinput = true

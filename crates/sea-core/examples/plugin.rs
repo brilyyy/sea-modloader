@@ -213,8 +213,10 @@ mod app {
         until(&lines, "[hooker] find: invalid pattern \"zz\"", 1)?;
         until(&lines, "[hooker] find: 0 matches", 1)?;
         until(&lines, "[hooker] write: not writable memory", 1)?;
+        // What `hook_own` publishes as `sea:env`; the older ones do not.
+        let env = if abi >= 2 { 2000 } else { 0 };
         check(
-            call(1) == BASE + 1001,
+            call(1) == BASE + 1001 + env,
             "the hook runs, and the original under it",
         )?;
         // SAFETY: a static of our own, read again after the plugin wrote it.
@@ -240,6 +242,11 @@ mod app {
             )?;
             until(&lines, "[refuser] plugin refused: it refused to load", 1)?;
             check(spared(1) == SPARE + 1, "its changes are taken back")?;
+            until(
+                &lines,
+                "[refuser] publish: sea:env is published by the mod hooker already",
+                1,
+            )?;
         }
         if abi >= 1 {
             until(&lines, "[hooker] served Some(\"theirs\") None", 1)?;
@@ -272,6 +279,8 @@ mod app {
                 stadium: 1,
                 season: 0,
                 stage: None,
+                choice: 2,
+                time: 0,
             });
             let minutes = GAME_KEYS.iter().position(|&key| key == "minutes");
             let minutes = decided[minutes.ok_or("no minutes")?].as_ref();
@@ -349,7 +358,7 @@ mod app {
         host.press(0x75);
         until(&lines, "[example] F6 pressed 2 times", 1)?;
         check(count(&lines, "file a/two") == 0, "no events after a panic")?;
-        check(call(2) == BASE + 1002, "its hook stays")?;
+        check(call(2) == BASE + 1002, "its hook stays, sea:env is empty")?;
         let failed = host.failed_plugins();
         for id in ["hooker", "garbage", "noentry"] {
             check(failed.iter().any(|f| &**f == id), "a plugin that is off")?;

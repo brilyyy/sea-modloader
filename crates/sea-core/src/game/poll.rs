@@ -124,7 +124,7 @@ fn poll() {
         if (probe || badge || host.is_some())
             && let Some(state) = sample(base, &mut dropped)
         {
-            // A minute is only there while a period is being played.
+            // Fallback if the title hook missed the transition or could not install.
             if badge && state.score().is_some_and(|score| score.minute.is_some()) {
                 present::set_badge(false);
             }

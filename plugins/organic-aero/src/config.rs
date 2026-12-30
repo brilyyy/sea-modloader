@@ -136,7 +136,7 @@ pub struct AeroConfig {
     pub hook: f32,
     pub phys: bool,
     pub rdrag: bool,
-    /// Use what the mod `environment` publishes.
+    /// Follow the weather engine, when one is active.
     pub environment: bool,
     pub fool_t: f32,
     pub fool_d: f32,
@@ -724,7 +724,7 @@ pub fn config_text(cfg: &Config) -> String {
         &mut s,
         "environment",
         a.environment,
-        "use the wind, air, wet pitch and seed of the mod environment",
+        "use the wind, air, pitch, puddles and seed of the weather engine",
     );
     put(&mut s, "bite", n(a.bite), "backspin bite, 100..200 %");
     put(&mut s, "net", a.net, "soft goal net");

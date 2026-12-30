@@ -2,6 +2,14 @@
 
 What changed in each version of `sea-sdk`, newest first. Its version is not the version of Sea.
 
+## 0.5.0 (2026-12-31)
+
+The plugin ABI stays 1.5.
+
+- `env`: the names and places of the shared weather `sea:env`. It needs Sea 0.25.0.
+- `env`: the pitch for mods that move the ball (`grip`, `skid`, `roll`, `bounce`, `bite`, `spin_decay`, `puddles`) and `env::puddle_depth`.
+- `SharedBlock::clear`, for Sea. `Publisher::set` also writes a block that was cleared.
+
 ## 0.4.0 (2026-12-29)
 
 The plugin ABI stays 1.5, so a plugin built with it needs Sea 0.23.0 or newer.

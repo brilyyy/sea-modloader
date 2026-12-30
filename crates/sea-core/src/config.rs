@@ -1,4 +1,4 @@
-//! Everything that parses `sea.toml`, all of it under the table `sea`. Each setting is read on its
+//! Parsers for `[sea]` in `sea.toml`. See game::settings for `[settings]`. Each setting is read on its
 //! own, so that a mistake in one does not turn off the others; `startup` and `mods` log the errors.
 
 use crate::{game::record::NO_STAGE, input::Controls};
@@ -272,6 +272,13 @@ fn add_mods(config: &mut Config, list: &toml::Value) -> Result<(), &'static str>
             continue;
         };
         let first = parts[0].trim_end_matches([' ', '.']);
+        // Its names, such as `sea:env`, are not a mod's.
+        if parts.len() == 1 && first.eq_ignore_ascii_case("sea") {
+            config
+                .skipped
+                .push(format!("mod {id:?} skipped: the name sea is Sea's own"));
+            continue;
+        }
         let reserved = if first.eq_ignore_ascii_case(crate::cpk::shader::CACHE) {
             Some("shader")
         } else if first.eq_ignore_ascii_case(crate::cpk::menu::CACHE) {
@@ -393,6 +400,11 @@ mod tests {
                 "{id}"
             );
         }
+        let own = config("sea.mods=['sea', 'native:Sea', './sea. ', 'a/sea']", game).unwrap();
+        assert_eq!(
+            (own.mods, own.skipped.len()),
+            (vec!["a/sea".to_string()], 3)
+        );
         let dup = config("sea.mods=['a/b', 'A\\B', './a//b']", game).unwrap();
         assert_eq!((dup.mods.len(), dup.skipped.len()), (1, 2));
         for src in [

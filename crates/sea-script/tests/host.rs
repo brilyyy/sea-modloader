@@ -734,6 +734,8 @@ fn first_mod(text: &str) {
             stadium: 29,
             season: 0,
             stage: None,
+            choice: 2,
+            time: 0,
         });
         rules.iter().flatten().count()
     };

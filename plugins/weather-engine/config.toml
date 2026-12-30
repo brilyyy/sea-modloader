@@ -1,0 +1,74 @@
+# Settings of weather-engine. Read when the game starts.
+# The values: "auto" (the engine makes the value), a number (always this value), or delete the line
+# (the value is not published, and the other mods use their own settings).
+
+wind = "auto"         # m/s; a number sets the most it blows, 0 is no wind
+temperature = "auto"  # degrees C
+humidity = "auto"     # percent
+pressure = "auto"     # hPa
+air_density = "auto"  # kg/m3, from pressure and temperature
+wetness = "auto"      # of the pitch, 0 to 1
+cloud = "auto"        # cloud cover, 0 to 1
+seed = "auto"         # a new number each match, for mods that use chance
+
+overlay = false       # true: show the values in the overlay
+# date = "2026-01-17"   # the date of every match. Without it, the career's date or today.
+
+# The conditions of each match. A line that is not there is "auto" ("game" for time).
+# The overlay has a page to change them.
+[match]
+time = "game"         # game | day | night ("game": the menu's choice)
+season = "auto"       # auto | summer | winter ("auto": from the month)
+weather = "auto"      # auto | map | fine | cloudy | rain | snow | rain_later | snow_later
+                      # "auto": the real weather of the home team's town that day (map_places.csv),
+                      # else that of a temperate climate. "map": map_competitions.csv.
+                      # "rain_later": dry, rain during the match.
+rain = "game"         # game | drizzle | light | moderate | heavy | storm: how hard it rains
+                      # ("game" with weather "auto" or "map": as the engine's weather has it)
+snow = "game"         # game | flurries | light | moderate | heavy | blizzard: how hard it snows
+
+# Numbers in place of the presets, also past what the game has. "auto" keeps the preset.
+[params]
+rain_drops = "auto"      # drops in the air, 1 to 16383
+rain_alpha = "auto"      # factor on the opacity of the drops; an opacity ends at 255
+flash = "auto"           # light a flash adds at its brightest, in parts of the light there: 1.25
+thunder_min = "auto"     # seconds between two flashes, at least 1: 25
+thunder_max = "auto"     # 90
+thunder_volume = "auto"  # 0 to 1: 1
+fade = "auto"            # seconds of play over which rain and snow come and go, 0 to 600: 20; 0 at once
+# The pitch, for mods that move the ball. "auto": from the weather. 1 is a dry pitch in mild weather.
+grip = "auto"            # hold of the grass on a landing ball
+skid = "auto"            # how far it slides on
+roll = "auto"            # rolling friction
+bounce = "auto"          # height of a bounce
+bite = "auto"            # how much backspin holds the ball
+spin_decay = "auto"      # how fast spin fades in the air
+puddles = "auto"         # standing water, 0 to 1: 0 none
+
+# Every number of the rain effect, written as it is; the names are in the README. Not listed: the preset's,
+# or the game's.
+[rain]
+# texture = true         # the engine's textures; else the game's, unless a number below is set
+# texture_colour = 205   # grey of the streaks, 0 to 255
+# texture_share = 0.2    # part of the texture they cover
+# texture_length = 80    # pixels; the same three with screen_ for the lens
+# width = 1.8
+# near_zone_speed = 84
+
+# The snow. Not listed: the strength's number, or the game's.
+[snow]
+# texture = true         # as in [rain]
+# count = 3000           # flakes, 1 to 16383
+# size = 0.045
+# opacity = 1.5
+# speed = 3.4            # of the fall
+# texture_colour = 235   # also texture_size, texture_grains, and screen_texture_colour, _share, _size, _strokes
+
+# Of a storm (rain = "storm", or a thunderstorm of the engine's weather).
+[storm]
+thunder = true           # distant thunder now and then
+lightning = true         # a short flash before it; false if flashes of light are bad for you
+
+# Metres above the sea, by stadium id (the id is in sea.log). Stadiums not listed count as 0.
+[altitude]
+# 12 = 2240

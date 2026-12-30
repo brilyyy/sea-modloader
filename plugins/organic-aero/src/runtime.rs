@@ -3,12 +3,12 @@ mod collision;
 use crate::{
     aero::{self, Physics},
     config::{Config, VAR_COUNT},
-    env::{self, Env},
     organic::{self, Rng, Vec3},
     overlay::{Live, Menus},
+    sea_env,
 };
 use arc_swap::ArcSwap;
-use sea_sdk::{Event, Host, MatchInfo, Plugin, Shared};
+use sea_sdk::{Event, Host, MatchInfo, Plugin};
 use sea_sdk::{
     code,
     memory::{self, original, peek, plausible},
@@ -80,9 +80,8 @@ static MATCH_SEQ: AtomicU64 = AtomicU64::new(0);
 static RAIN_PTR: AtomicUsize = AtomicUsize::new(0);
 static WIND_X: AtomicU32 = AtomicU32::new(0);
 static WIND_Z: AtomicU32 = AtomicU32::new(0);
-/// What `environment` publishes, and the parts of it the detours need: the density of the air
-/// (`NaN`: not published) and whether it decides about the wet pitch.
-static ENV: OnceLock<Shared> = OnceLock::new();
+/// The parts of the weather engine's values the detours need: the density of the air (`NaN`: not
+/// published) and whether it decides about the wet pitch.
 static ENV_AIR: AtomicU32 = AtomicU32::new(f32::NAN.to_bits());
 static ENV_WIND: AtomicBool = AtomicBool::new(false);
 static ENV_PITCH: AtomicBool = AtomicBool::new(false);
@@ -112,13 +111,6 @@ static LAST_CONTACT: AtomicU32 = AtomicU32::new(0);
 static LAST_LAUNCH: [AtomicU32; 3] = [const { AtomicU32::new(0) }; 3];
 static TOUCH_WHY: OnceLock<String> = OnceLock::new();
 static AERO_WHY: OnceLock<String> = OnceLock::new();
-
-fn environment(cfg: &Config, raining: Option<bool>) -> Env {
-    ENV.get()
-        .filter(|_| cfg.aero.environment)
-        .and_then(Shared::get)
-        .map_or_else(Env::default, |values| Env::new(values, raining))
-}
 
 fn f32_bits(a: &AtomicU32) -> f32 {
     f32::from_bits(a.load(Relaxed))
@@ -151,6 +143,7 @@ pub fn live() -> Live<'static> {
         seen: KICKS_SEEN.load(Relaxed),
         wet: WET.load(Relaxed),
         snow: WEATHER_SNOW.load(Relaxed),
+        env_pitch: sea_env::leads(),
         wind: [f32_bits(&WIND_X), f32_bits(&WIND_Z)],
         env_wind: ENV_WIND.load(Relaxed),
         env_air: Some(f32_bits(&ENV_AIR)).filter(|air| !air.is_nan()),
@@ -400,6 +393,14 @@ unsafe extern "system" fn aero_detour(
             load_shares(),
             inertia,
         );
+        sp = sea_env::faded(
+            Vec3 {
+                x: st.sx,
+                y: st.sy,
+                z: st.sz,
+            },
+            sp,
+        );
         st.sx = sp.x;
         st.sy = sp.y;
         st.sz = sp.z;
@@ -438,6 +439,9 @@ unsafe extern "system" fn aero_detour(
         // The zero-spin acceleration already contains the game's drag and gravity.
         aero::replace_drag(&mut o, baseline, vel, dk);
     }
+
+    let position = [st.x, st.y, st.z];
+    sea_env::roll(&mut o, position, vel, dt, WET.load(Relaxed), cfg.aero.log);
 
     // SAFETY: write the ball's spin back and the adjusted acceleration to the same locals.
     unsafe {
@@ -880,6 +884,7 @@ fn worker_loop() {
     let mut steps = 0;
     let mut idle = u32::MAX;
     let mut nrng = Rng(AERO_RNG.load(Relaxed) | 1);
+    let mut env_log = sea_env::Log::default();
     loop {
         std::thread::sleep(Duration::from_millis(16));
         let Some(cfg) = live_config() else { continue };
@@ -889,10 +894,11 @@ fn worker_loop() {
             seen_match = seq;
             rain.reset();
             wind_base = 0.0;
+            env_log.new_match();
             nrng = Rng(AERO_RNG.load(Relaxed) | 1);
         }
         rain.step(read_raining());
-        let env = environment(&cfg, rain.state);
+        let env = sea_env::read(&cfg, WEATHER_SNOW.load(Relaxed));
         let auto_wet = env
             .wet
             .unwrap_or_else(|| rain.wet_now(WEATHER_RAIN.load(Relaxed)));
@@ -901,6 +907,9 @@ fn worker_loop() {
         ENV_WIND.store(env.wind.is_some(), Relaxed);
         store_f32(&ENV_AIR, env.air.unwrap_or(f32::NAN));
         WET.store(wet, Relaxed);
+        if let Some(line) = env_log.publish(&env, &cfg.aero) {
+            wlog(line);
+        }
         set_topup(aero::share_topup(&cfg.aero));
         if let Some(wind) = env.wind {
             store_f32(&WIND_X, wind[0]);
@@ -977,7 +986,7 @@ fn worker_loop() {
 pub struct OrganicAero {
     counts: (u32, u64),
     lines: u32,
-    /// The seed of `environment` the ball of this match came from.
+    /// The seed of the weather engine the ball of this match came from.
     seed: Option<u32>,
     pub menus: Menus,
 }
@@ -1007,8 +1016,8 @@ impl Plugin for OrganicAero {
                 new_match_values();
             }
             Event::Timer => {
-                // `environment` can publish the seed of a match after this plugin heard of the match.
-                let seed = live_config().and_then(|c| environment(&c, None).seed);
+                // The engine can publish the seed of a match after this plugin heard of the match.
+                let seed = live_config().and_then(|c| sea_env::read(&c, false).seed);
                 if seed != self.seed {
                     self.seed = seed;
                     new_match_values();
@@ -1036,7 +1045,7 @@ fn set_weather(info: &MatchInfo) {
 fn new_match_values() {
     let Some(cfg) = live_config() else { return };
     // The same seed gives the same ball.
-    let mut rng = Rng(match environment(&cfg, None).seed {
+    let mut rng = Rng(match sea_env::read(&cfg, false).seed {
         Some(seed) => (seed + 1).wrapping_mul(0x9e37_79b9),
         None => TOUCH_RNG.load(Relaxed).wrapping_add(0x9e37_79b9),
     } | 1);
@@ -1063,10 +1072,7 @@ pub fn start(host: &Host) -> Option<OrganicAero> {
         host.log(&format!("organic-aero refused: {e}"));
         return None;
     }
-    match host.shared(env::TOPIC) {
-        Ok(shared) => drop(ENV.set(shared)),
-        Err(e) => host.log(&format!("environment not read: {e}")),
-    }
+    sea_env::connect(host);
     // Randomize this match's ball values immediately as well.
     new_match_values();
     if let Err(e) = std::thread::Builder::new()

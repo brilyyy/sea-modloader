@@ -24,7 +24,7 @@ Sea also accepts a copy whose import was changed by SkillMod.
 
 1. Close the game. Download the zip from the [releases](https://github.com/brilyyy/sea-modloader/releases), and copy what is in it next to
    `FL_2027.exe`: the folder `sea` and `sea-patcher.exe`. If you update Sea, keep your own `sea/sea.toml`.
-2. Open a terminal in the game's folder: in File Explorer, click the address bar, type `cmd` and press Enter. Run `sea-patcher.exe status`. It must say `original`. If it says `sider-installed`, restore the original exe first.
+2. Open a terminal in the game's folder: in File Explorer, click the address bar, type `cmd` and press Enter. Run `sea-patcher.exe status`. For a fresh install it says `original`. If it says `sea-legacy`, run the new installer in step 3 to upgrade. If it says `sea-installed`, the patch is current. If it says `sider-installed`, restore the original exe first.
    Sea does not install over sider.
 3. Run `sea-patcher.exe install`. It keeps the original as `FL_2027.exe.pre-sea`.
 4. Start the game as usual. The file `sea/sea.log` shows whether Sea runs.
@@ -32,6 +32,31 @@ Sea also accepts a copy whose import was changed by SkillMod.
 To remove it, run `sea-patcher.exe uninstall` and delete the `sea` folder.
 
 **Do not use Sea online.** It cannot tell an online match from an offline one.
+
+## Game settings
+
+From Sea 0.24.1, run `sea-patcher.exe install` once with the new patcher, even if you already use Sea.
+In `sea/sea.toml`, add this example and keep only the lines you want under `[settings]`.
+
+```toml
+[settings]
+width = 1920
+height = 1080
+fullscreen = false
+hdr = false
+fps = 60
+replay_fps = 60
+vsync = 1
+xinput = true
+```
+
+Restart the game. Sea changes only the in-memory copy. Remove a key to use the value from
+`settings.dat` or the game's default again. The log says `settings: applied [settings] in memory` on success.
+An unknown key or invalid value skips the entire table and leaves other Sea features alone.
+
+Use a resolution your display supports (each dimension must be between 1 and 16384).
+Gameplay and replay/demo FPS each take 30 or 60. VSync takes 0 (Off), 1 (On 1) or 2 (On 2).
+Set `xinput` to false for DirectInput. This leaves controller mappings alone.
 
 ## Your first mod
 
@@ -55,7 +80,7 @@ To turn it on, edit `sea/sea.toml`, then restart the game:
 
 ```toml
 [sea]
-version = "0.23.0"
+version = "0.25.0"
 mods = ["my-mod"]
 ```
 
@@ -83,7 +108,7 @@ A coding agent can write it for you. Start the agent in the `sea` folder and tel
 | Plugin | |
 |---|---|
 | [`skip-intro`](../plugins/skip-intro/README.md) | no logos, opening movie or title screen |
-| [`environment`](../plugins/environment/README.md) | wind, temperature and rain for other mods; build it from the source |
+| [`weather-engine`](../plugins/weather-engine/README.md) | real or made-up weather for every match, and wind, temperature and rain for other mods; build it from the source |
 | [`organic-aero`](../plugins/organic-aero/README.md) | kicks, flight and bounce more like a real ball, by bobbitozx; build it from the source |
 | [`loose-ball`](../plugins/loose-ball/README.md) | players fight for a loose ball, by bobbitozx; build it from the source |
 

@@ -41,6 +41,7 @@ impl<T, const N: usize> Samples<T, N> {
 
 static KICKS: Samples<(u32, Vec3, Vec3), 400> = Samples::new();
 static FLIGHTS: Samples<(Vec3, Vec3, [f32; 3]), 6> = Samples::new();
+static PUDDLES: Samples<(f32, f32, [f32; 2]), 10> = Samples::new();
 static STEPS: AtomicUsize = AtomicUsize::new(0);
 
 pub fn kick(contact: u32, velocity: Vec3, spin: Vec3) {
@@ -53,7 +54,16 @@ pub fn flight(velocity: Vec3, spin: Vec3, position: [f32; 3]) {
     }
 }
 
+pub fn puddle(depth: f32, speed: f32, place: [f32; 2]) {
+    PUDDLES.push((depth, speed, place));
+}
+
 pub fn drain(host: &Host) {
+    PUDDLES.drain(|i, (depth, speed, [x, z])| {
+        host.log(&format!(
+            "puddle {i}/10 depth {depth:.2} speed in {speed:.1} m/s at x {x:.1} z {z:.1}"
+        ));
+    });
     KICKS.drain(|i, (contact,v,w)| {
         let horizontal = v.x.hypot(v.z);
         let loft = if horizontal > 0.0 {v.y.atan2(horizontal).to_degrees()} else {0.0};

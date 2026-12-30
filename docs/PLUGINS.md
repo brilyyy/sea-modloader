@@ -134,7 +134,7 @@ Hooks and memory writes are not dropped.
 | `game_rule(json)` | [`ctx.game.rule`](SCRIPTING.md#game-rules): `{"when": {..}, "set": {..}}`, without `set` the rule goes |
 | `camera(json)`, `uniform(json)` | [`ctx.game.camera`](SCRIPTING.md#camera), [`ctx.game.uniform`](SCRIPTING.md#sleeve-badges-and-the-armband): the table, or `null` |
 | `video(json)` | [`ctx.game.video`](SCRIPTING.md#competition-videos): `{"when": {..}, "path": "movie/a.usm"}`, without `path` the rule goes |
-| `publish(name)`, `shared("mod:name")` | [shared values](#shared-values), plugins only |
+| `publish(name)`, `shared("mod:name")` | [shared values](#shared-values), plugins only. `sea:env` is [the weather](#the-weather-seaenv) |
 
 In an object, `null` means the same as a missing key. A plugin keeps its saved values in `sea/data/plugin/<id>.toml`.
 A script of the same mod keeps its own values in `sea/data/<id>.toml`. The two run on two threads, so they never write the same file.
@@ -218,7 +218,7 @@ fn blocks(host: &Host) -> Result<(), Error> {
     out.set(&[2.5, f32::NAN]); // `NaN`: not set
 
     // In any mod: the publisher may load later, or not at all.
-    let air: Shared = host.shared("environment:env")?;
+    let air: Shared = host.shared("sea:env")?;
     // What is not published is your own mod's setting.
     let [wind_x, wind_z] = air.get_or([0.0, 0.0]);
     Ok(())
@@ -226,11 +226,29 @@ fn blocks(host: &Host) -> Result<(), Error> {
 # fn main() {}
 ```
 
-- One `set` is seen whole or not at all. `get` gives `None` before the first one.
+- One `set` is seen whole or not at all. `get` gives `None` before the first one. `sea:env` is also emptied when its engine stops.
 - A block stays for as long as the game runs, also with its last values when the publisher stops. `version()` shows whether it still changes.
 - `set` takes effect at once, also in a plugin that is refused afterwards.
 - A name is published once. There are at most 256 blocks.
-- What each place means is the publisher's promise; new places go only at the end. [`environment`](../plugins/environment/README.md) publishes the weather.
+- What each place means is the publisher's promise; new places go only at the end.
+
+### The weather: `sea:env`
+
+Sea owns the name `sea:env` and what its places and message mean. A weather engine, such as
+[`weather-engine`](../plugins/weather-engine/README.md), fills them. It needs Sea 0.25.0 and `sea-sdk` with the module `env`.
+
+- **Without an active engine the block is empty.** So read it with `get_or` and your own constants, as above.
+- The names and places are `sea_sdk::env::NAMES` and the constants beside it, such as `env::WIND_X`.
+- `rain` and `snow` are 0 to 1, how much falls now.
+- For a mod that moves the ball: `grip`, `skid`, `roll`, `bounce`, `bite` and `spin_decay` are factors, 1 on a dry pitch in mild weather,
+  so `get_or([1.0])` is right without an engine. `puddles` is standing water, 0 to 1, and `env::puddle_depth` says where it stands.
+- A plugin becomes the engine with `host.publish(env::TOPIC)`. The first one wins; a second one gets an error that names the first.
+  Only the engine sends the message, with `host.emit(env::TOPIC, json, keep)`.
+- Listeners get the message from `sea`, whichever mod the engine is: `host.listen(env::TOPIC, true)`, or
+  [`ctx.on("sea:env", fn)`](SCRIPTING.md#the-weather-seaenv).
+- When the engine is refused, panics or gets no more events, the block is empty again, the message becomes `{}`, and another
+  plugin may publish it. Values that a detour or thread of the old engine still sets are seen.
+- No mod can have the id `sea`.
 
 ## Memory services (`unsafe`)
 

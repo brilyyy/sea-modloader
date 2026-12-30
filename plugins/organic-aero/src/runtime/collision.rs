@@ -443,6 +443,13 @@ unsafe extern "system" fn landing(out: *mut Vec3, incoming: *const Vec3, state: 
         let mut rng = Rng(seed);
         rng.next_u32();
         event.adjust(&cfg.aero, &mut v, &mut rng);
+        sea_env::landing(
+            event.incoming,
+            event.spin,
+            &mut v,
+            event.wet,
+            [pos.x, pos.z],
+        );
         if v.norm().is_finite() && v != out.read_unaligned() {
             out.write_unaligned(v);
         }

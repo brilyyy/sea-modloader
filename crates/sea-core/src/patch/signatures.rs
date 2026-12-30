@@ -49,6 +49,14 @@ pub const MATCH: &[Signature] = &[
     Signature { name: "reset_match", rva: 0x014c1450, prefix: b"\x48\x89\x4c\x24\x08\x53\x55\x56\x57\x41\x54\x41\x55\x41\x56\x41\x57\x48\x83\xec\x38\x33\xd2\x41\xb8\xa8\x99\x00\x00\x48\x8b\xd9", suffix: None },
 ];
 
+// Title update tests the accepted flag before polling input again.
+pub const TITLE_UPDATE: Signature = Signature {
+    name: "title_update",
+    rva: 0x00a9a8f0,
+    prefix: b"\x48\x89\x5c\x24\x10\x56\x48\x83\xec\x20\x83\xb9\x9c\x00\x00\x00\x01\x8b\xf2\x48\x8b\xd9\x74\x55",
+    suffix: None,
+};
+
 // InplayCamera::update; its .pdata entry is chained.
 pub const CAMERA: Signature = Signature { name: "camera_update", rva: 0x0087f280, prefix: b"\x40\x55\x41\x57\x48\x83\xec\x38\x48\x89\x74\x24\x58\x48\x8b\xe9\x4c\x89\x64\x24\x30\x48\x81\xc1\x30\x01\x00\x00\x4c\x89\x6c\x24\x28\x4c\x8b\xfa\x4c\x89\x74\x24\x20", suffix: None };
 
@@ -124,6 +132,7 @@ mod tests {
         let bytes = std::fs::read(std::env::var_os("SEA_ORIGINAL").unwrap()).unwrap();
         // The third number is where the trampoline resumes.
         for (sig, resume) in [
+            (&TITLE_UPDATE, 17),
             (&CAMERA, 16),
             (&KIT_LOAD, 18),
             (&BADGE_IDS, 15),

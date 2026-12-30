@@ -51,3 +51,6 @@ missing or not unique, Sea installs nothing.
 - Events carry values, never pointers. Memory access is a separate, `unsafe` service.
 - A plugin is never unloaded, because its code may be running. A change needs a restart.
 - Other threads are suspended while a hook is written. A hook cannot be removed.
+- Sea owns the name `sea:env` for the weather, and a plugin, the weather engine, owns the values (Sea 0.25.0). Readers depend
+  on Sea and not on one engine, so another engine can take its place. Without an engine the block is empty and each mod
+  keeps its own constants: Sea makes no values up.

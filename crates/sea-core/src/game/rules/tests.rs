@@ -47,6 +47,13 @@ fn committed_match() {
         (c.home, c.away, c.tournament, c.stadium, c.season),
         (101, 107, Some(17), 54, 0)
     );
+    // The record has the home ground token; random and a fixed id.
+    assert_eq!(c.choice, 0);
+    for (value, want) in [(0xfffe, 1), (47, 2), (0xffff, 3)] {
+        put(&mut m, CHOICE, value);
+        assert_eq!(committed(&m).unwrap().choice, want);
+    }
+    put(&mut m, CHOICE, 0xfffd);
     put(&mut m, at(0x0a, 2), 0xffff);
     assert_eq!(committed(&m).unwrap().tournament, None);
     put(&mut m, at(0x7c8, 4), u32::MAX);
@@ -86,7 +93,7 @@ fn two_commits() {
     };
     replaced.restore(&mut other);
     assert_eq!(other.stadium, 9);
-    assert!(Replaced::new(&first, &decided(&[("time", 1)])).is_none());
+    assert!(Replaced::new(&first, &decided(&[("grass", 1)])).is_none());
 }
 
 #[test]
@@ -132,8 +139,8 @@ fn both_copies() {
 
 #[test]
 fn every_weather_over_every_weather() {
-    // fine, rain, snow, cloudy as (weather, variant), in the order of the script's names.
-    let pairs = [(0, 0), (1, 2), (2, 2), (1, 0)];
+    // fine, rain, snow, cloudy, rain_later, snow_later as (weather, variant), in the order of the script's names.
+    let pairs = [(0, 0), (1, 2), (2, 2), (1, 0), (1, 1), (2, 1)];
     for from in pairs {
         for (name, to) in (0..).zip(pairs) {
             let mut m = record();
@@ -180,6 +187,20 @@ fn season_before_the_rule() {
 }
 
 #[test]
+fn the_time_before_the_rule() {
+    let mut m = record();
+    let first = committed(&m).unwrap();
+    assert_eq!(first.time, 0);
+    let rule = decided(&[("time", 1)]);
+    let written = plan(&m, &rule).unwrap();
+    apply(&mut m, &written);
+    let mut second = committed(&m).unwrap();
+    assert_eq!(second.time, 1);
+    Replaced::new(&first, &rule).unwrap().restore(&mut second);
+    assert_eq!(second.time, 0);
+}
+
+#[test]
 fn no_snow_in_summer() {
     // Two rules: the season of one, the snow of another.
     let m = record();
@@ -220,6 +241,8 @@ fn pretended() {
         stadium: 54,
         season: 0,
         stage: None,
+        choice: 2,
+        time: 0,
     };
     let after = |mut m: Committed, set| {
         pretend(&mut m, set);
@@ -237,4 +260,26 @@ fn pretended() {
         ..league
     };
     assert_eq!(after(real, Some((4, 53))), (Some(17), Some(0)));
+}
+
+#[test]
+fn the_choice_before_the_rule() {
+    for (token, choice) in [(0xfffd, 0), (0xfffe, 1)] {
+        let mut m = record();
+        put(&mut m, CHOICE, token);
+        let first = committed(&m).unwrap();
+        let rule = decided(&[("stadium", 4)]);
+        let written = plan(&m, &rule).unwrap();
+        apply(&mut m, &written);
+        // The rule wrote a fixed stadium over the token.
+        let mut second = committed(&m).unwrap();
+        assert_eq!(second.choice, FIXED);
+        Replaced::new(&first, &rule).unwrap().restore(&mut second);
+        assert_eq!((second.choice, second.stadium), (choice, 54));
+        // Another stadium picked in the menu stays fixed.
+        put(&mut m, CHOICE, 9);
+        let mut other = committed(&m).unwrap();
+        Replaced::new(&first, &rule).unwrap().restore(&mut other);
+        assert_eq!((other.choice, other.stadium), (FIXED, 9));
+    }
 }

@@ -614,7 +614,7 @@ fn errors_and_the_timer() {
 #[test]
 fn shared_values_and_fallbacks() {
     let host = Host::test(record());
-    let air = host.shared("environment:env").unwrap();
+    let air = host.shared(crate::env::TOPIC).unwrap();
     let mut out = host.publish("env").unwrap();
     assert_eq!((air.version(), air.get::<2>()), (0, None));
     assert_eq!(air.get_or([1.0, 2.0]), [1.0, 2.0]);
@@ -625,6 +625,25 @@ fn shared_values_and_fallbacks() {
     static HALF: SharedBlock = SharedBlock::new();
     HALF.seq.store(3, std::sync::atomic::Ordering::Relaxed);
     assert_eq!(crate::Shared::new(&HALF).get::<1>(), None);
+}
+
+#[test]
+fn a_cleared_block_reads_as_empty_until_the_next_write() {
+    static BLOCK: SharedBlock = SharedBlock::new();
+    let shared = crate::Shared::new(&BLOCK);
+    BLOCK.clear();
+    assert_eq!((shared.version(), shared.get::<1>()), (0, None));
+    crate::Publisher::new(&BLOCK).set(&[5.0]);
+    assert_eq!(shared.get::<1>(), Some([5.0]));
+    let before = shared.version();
+    BLOCK.clear();
+    BLOCK.clear();
+    assert_eq!(shared.get::<1>(), None);
+    assert_eq!(shared.get_or([1.0]), [1.0]);
+    // A new writer goes on from there, so no number comes twice.
+    crate::Publisher::new(&BLOCK).set(&[7.0]);
+    assert_eq!(shared.get::<1>(), Some([7.0]));
+    assert!(shared.version() > before);
 }
 
 #[test]

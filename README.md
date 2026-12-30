@@ -72,7 +72,7 @@ little less CPU. All of it was measured on a Mac through Wine: [the full benchma
 
 - [Guide](docs/GUIDE.md): install, `sea.toml`, problems, building Sea
 - [Scripting](docs/SCRIPTING.md) and [plugins](docs/PLUGINS.md): everything a mod can do, with examples
-- [Contributing](CONTRIBUTING.md), [design](docs/DESIGN.md) and [game internals](docs/INTERNALS.md): for work on Sea itself
+- [Contributing](CONTRIBUTING.md), [design](docs/DESIGN.md), [game internals](docs/INTERNALS.md), and [notes and roadmap](NOTES.md): for work on Sea itself
 
 ## License
 

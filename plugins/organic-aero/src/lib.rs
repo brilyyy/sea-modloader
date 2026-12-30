@@ -6,10 +6,10 @@
 mod aero;
 mod calibration;
 mod config;
-mod env;
 mod organic;
 mod overlay;
 mod runtime;
+mod sea_env;
 
 use sea_sdk::{Host, export_plugin};
 

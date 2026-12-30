@@ -44,6 +44,8 @@ const MATCH: Committed = Committed {
     stadium: 54,
     season: 0,
     stage: None,
+    choice: 2,
+    time: 0,
 };
 
 fn decided(host: &Host, m: Committed) -> Vec<String> {
@@ -88,6 +90,8 @@ fn each_field_first_mod_then_last_call() {
         stadium: 55,
         season: 0,
         stage: None,
+        choice: 2,
+        time: 0,
     };
     assert_eq!(
         decided(&host, other),
@@ -350,4 +354,60 @@ fn uniform_errors_change_nothing() {
         ..Default::default()
     };
     assert_eq!(host.uniform(), want);
+}
+
+#[test]
+fn day_or_night() {
+    let (_dir, host, _rx) = start(&[(
+        "a",
+        "ctx.game.rule({time = 'day'}, {grass = 0})
+         ctx.game.rule({time = 'night'}, {grass = 1})",
+    )]);
+    let of = |time| decided(&host, Committed { time, ..MATCH });
+    assert_eq!([of(0), of(1)], [["grass=0 a"], ["grass=1 a"]]);
+    // Random is neither.
+    assert!(of(2).is_empty());
+}
+
+#[test]
+fn a_rule_for_random_and_one_for_each_time() {
+    let (_dir, host, _rx) = start(&[(
+        "a",
+        "ctx.game.rule({}, {weather = 'fine', time = 'day'})
+         ctx.game.rule({time = 'day'}, {weather = 'fine', time = 'day'})
+         ctx.game.rule({time = 'night'}, {weather = 'rain', time = 'night'})",
+    )]);
+    let of = |time| decided(&host, Committed { time, ..MATCH });
+    assert_eq!(of(0), ["time=0 a", "weather=0 a"]);
+    assert_eq!(of(1), ["time=1 a", "weather=1 a"]);
+    assert_eq!(of(2), of(0));
+}
+
+#[test]
+fn competition_and_choice() {
+    let (_dir, host, _rx) = start(&[(
+        "a",
+        "ctx.game.rule({competition = true}, {level = 1})
+         ctx.game.rule({competition = false}, {level = 2})
+         ctx.game.rule({choice = 'home'}, {grass = 0})
+         ctx.game.rule({choice = 'random'}, {grass = 1})
+         ctx.game.rule({choice = 'fixed'}, {grass = 2})",
+    )]);
+    // A tournament without a stage is an exhibition: two clubs of one league.
+    assert_eq!(decided(&host, MATCH), ["grass=2 a", "level=2 a"]);
+    let league = Committed {
+        stage: Some(0),
+        choice: 1,
+        time: 0,
+        ..MATCH
+    };
+    assert_eq!(decided(&host, league), ["grass=1 a", "level=1 a"]);
+    assert_eq!(
+        decided(&host, Committed { choice: 0, ..MATCH }),
+        ["grass=0 a", "level=2 a"]
+    );
+    assert_eq!(
+        decided(&host, Committed { choice: 3, ..MATCH }),
+        ["level=2 a"]
+    );
 }

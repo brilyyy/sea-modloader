@@ -27,7 +27,7 @@ pub use events::{Event, MatchInfo, Score};
 pub use host::Host;
 pub use media::{Bitmap, Placement, Sprite};
 pub use native::{Native, PluginEvent, Receive};
-pub use rules::{Committed, Decided, GAME_KEYS, SETTINGS};
+pub use rules::{CHOICES, Committed, Decided, GAME_KEYS, SETTINGS};
 pub use shared::{Keys, Page, REPLACE_FOLDERS};
 pub use ui::{key_code, key_name};
 pub use uniform::Uniform;

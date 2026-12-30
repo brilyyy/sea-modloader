@@ -555,7 +555,7 @@ Sets this mod's overlay page. Pass `nil` to remove it.
 
 The text can be at most 4,096 bytes of UTF-8 and 40 lines, otherwise it is an error. Sea keeps drawing the text until it changes. A reload removes the text, unless the new script sets it again.
 
-The overlay starts closed. **Space** opens it, on the page that was open last, and closes it. **U** and **O** go to the page before and after. From the start of the game until the first kickoff, a small bar with Sea's logo and version shows while the overlay is closed (with a script or plugin active). It also names the native plugins that are off, and the overlay then has a last page that lists them. While no mod has text, the overlay opens a small bar with Sea's logo and version. Each page shows the mod ID and its text in the top left. Long lines are cut off, not wrapped. Characters the font lacks, such as Japanese, show as boxes. A change appears within a few frames.
+The overlay starts closed. **Space** opens it, on the page that was open last, and closes it. **U** and **O** go to the page before and after. From startup until the game accepts the title screen prompt, a small bar with Sea's logo and version shows while the overlay is closed (with a script or plugin active). It also names the native plugins that are off, and the overlay then has a last page that lists them. While no mod has text, the overlay opens a small bar with Sea's logo and version. Each page shows the mod ID and its text in the top left. Long lines are cut off, not wrapped. Characters the font lacks, such as Japanese, show as boxes. A change appears within a few frames.
 
 Settings in `sea/sea.toml`, with their defaults (a restart applies them):
 
@@ -790,9 +790,13 @@ return {
 
 #### Matching a rule
 
-`when` can have `home` and `away` (team ids), `tournament`, `stadium`, `season` and `stage`. Every field you give must equal the match, as the game chose it before any rule changed it. `{}` always matches.
+`when` can have `home` and `away` (team ids), `tournament`, `stadium`, `season`, `time`, `stage`, `competition` and `choice`. Every field you give must equal the match, as the game chose it before any rule changed it. `{}` always matches.
 
-`season` is `"summer"` or `"winter"`. A random or unknown season matches neither. `stage` has the same values as `m.stage`, and 53 is a final. Exhibitions match no stage. For a test, see `pretend` under [match information](#match-information). `stage` needs Sea 0.16.0, and it is not yet seen in the game.
+`season` is `"summer"` or `"winter"`. A random or unknown season matches neither. `time` is `"day"` or `"night"` in the same way, and needs Sea 0.25.0. `stage` has the same values as `m.stage`, and 53 is a final. Exhibitions match no stage. For a test, see `pretend` under [match information](#match-information). `stage` needs Sea 0.16.0, and it is not yet seen in the game.
+
+`competition` is `true` for a match with a stage and `false` for one without, such as an exhibition. Do not use `tournament` for this: an exhibition of two clubs of one league has that league's id.
+
+`choice` is what the stadium menu says: `"home"` (the home team's ground), `"random"` or `"fixed"` (one stadium). A rule that sets `stadium` does not change what later commits of the same match see here. What the game stores for home and random comes from reading the code, and is not yet confirmed in the game. `competition` and `choice` need Sea 0.24.0.
 
 #### Changing settings
 
@@ -804,7 +808,7 @@ When several rules match, Sea decides each setting on its own. The first mod in 
 |---|---|
 | `stadium` | stadium id, 1 to 65532 |
 | `time` | `"day"`, `"night"` |
-| `weather` | `"fine"`, `"cloudy"` (overcast, dry), `"rain"`, `"snow"` |
+| `weather` | `"fine"`, `"cloudy"` (overcast, dry), `"rain"`, `"snow"`, `"rain_later"`, `"snow_later"` |
 | `season` | `"summer"`, `"winter"` |
 | `grass`, `pitch` | grass length: 0 long, 1 normal, 2 short. Pitch condition: 0 dry, 1 normal, 2 wet |
 | `minutes` | match length, 1 to 30 (the menu offers 5 to 30) |
@@ -817,9 +821,9 @@ When several rules match, Sea decides each setting on its own. The first mod in 
 
 #### Weather and snow
 
-`weather` also sets the game's rain or snow variant. So `"rain"` rains, and `"cloudy"` does not. The log line shows both. The game has snow only in winter.
+`weather` also sets the game's rain or snow variant. So `"rain"` rains, and `"cloudy"` does not. `"rain_later"` starts dry, and the game may start the rain during the match (30 in 100). `"snow_later"` does the same for snow (its dry start has been seen in the game, snow by this chance has not). The log line shows both. The game has snow only in winter.
 
-`weather = "snow"` without `season` also sets winter. With `"summer"`, it is an error. If separate rules, or a rule and the game's own weather, still give snow in summer, one of two things happens. Either the rule that asked for snow is ignored for the weather, or the season is left alone.
+`weather = "snow"` or `"snow_later"` without `season` also sets winter. With `"summer"`, it is an error. If separate rules, or a rule and the game's own weather, still give snow in summer, one of two things happens. Either the rule that asked for snow is ignored for the weather, or the season is left alone.
 
 #### Logs and effects
 
@@ -1005,6 +1009,17 @@ A name has 1 to 64 bytes and cannot contain a colon. A mod can listen to and cal
 What `init` sends is delivered after all scripts and plugins have loaded, so the order of `mods` does not matter. A mod whose `init` fails has sent nothing.
 
 Without `keep`, a message is an event. Anyone not listening at that moment never gets it. With `keep = true`, Sea holds the last value of that name, and gives it to a script that starts to listen later, or to one that reloads. When the sending script reloads and does not send the value with `keep` again, the value is gone.
+
+#### The weather: `sea:env`
+
+`ctx.on("sea:env", fn)` hears the weather around the pitch from Sea, whichever [weather engine](PLUGINS.md#the-weather-seaenv)
+is installed. It needs Sea 0.25.0. The value is a table with the names of the engine's values, such as `temperature` and `rain`.
+`rain` and `snow` go from 0 to 1, how much falls now. `grip`, `skid`, `roll`, `bounce`, `bite` and `spin_decay` are factors of the
+pitch, 1 in mild dry weather, and `puddles` is standing water from 0 to 1.
+A script that listens later, or reloads, gets the last one that the engine kept.
+
+Without an engine no message comes. When the engine stops, one empty table comes. So use your own constant for each name that is
+not there: `local temperature = value.temperature or 15`. A script cannot send `sea:env`.
 
 #### Calls
 

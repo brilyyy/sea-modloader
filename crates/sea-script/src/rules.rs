@@ -43,12 +43,13 @@ pub const GAME_KEYS: [&str; KEYS] = [
 ];
 
 const SEASONS: &[&str] = &["summer", "winter"];
+const TIMES: &[&str] = &["day", "night"];
 
 const KINDS: [Kind; KEYS] = [
     Kind::Number(1, STADIUM_LAST),
-    Kind::Names(&["day", "night"]),
+    Kind::Names(TIMES),
     // `sea-core` turns the name into the game's weather and variant.
-    Kind::Names(&["fine", "rain", "snow", "cloudy"]),
+    Kind::Names(&["fine", "rain", "snow", "cloudy", "rain_later", "snow_later"]),
     Kind::Names(SEASONS),
     Kind::Number(0, 2),
     Kind::Number(0, 2),
@@ -70,20 +71,27 @@ const KINDS: [Kind; KEYS] = [
 const WEATHER: usize = 2;
 const SEASON: usize = 3;
 const SNOW: u32 = 2;
+const SNOW_LATER: u32 = 5;
 const WINTER: u32 = 1;
 
 /// `when` keys and what they accept: team ids are 18 bits, `ffff` is no tournament.
-const WHEN: [(&str, Kind); 6] = [
+const WHEN: [(&str, Kind); 9] = [
     ("home", Kind::Number(0, 0x3fffe)),
     ("away", Kind::Number(0, 0x3fffe)),
     ("tournament", Kind::Number(0, 0xfffe)),
     ("stadium", Kind::Number(0, STADIUM_LAST)),
     ("season", Kind::Names(SEASONS)),
     ("stage", Kind::Number(0, 0xfff)),
+    ("competition", Kind::Bool),
+    ("choice", Kind::Names(&CHOICES)),
+    ("time", Kind::Names(TIMES)),
 ];
 
+/// What the stadium menu says, as in [`Committed::choice`].
+pub const CHOICES: [&str; 3] = ["home", "random", "fixed"];
+
 /// In the order of [`WHEN`].
-type When = [Option<u32>; 6];
+type When = [Option<u32>; 9];
 
 /// One `ctx.game.rule` call: the matches it is for and what it sets.
 #[derive(Clone)]
@@ -105,6 +113,10 @@ pub struct Committed {
     pub season: u32,
     /// The round code of a competition match, as in `match_info`.
     pub stage: Option<u32>,
+    /// The stadium menu, a place in [`CHOICES`]; anything else is unset.
+    pub choice: u32,
+    /// 0 day, 1 night, anything else is random or unknown.
+    pub time: u32,
 }
 
 /// Per setting, the value to use and the mod that asked for it.
@@ -119,6 +131,10 @@ impl Rule {
             Some(m.stadium),
             Some(m.season),
             m.stage,
+            // Not the tournament: an exhibition of two clubs of one league has that league's id.
+            Some(u32::from(m.stage.is_some())),
+            Some(m.choice),
+            Some(m.time),
         ];
         self.when
             .iter()
@@ -221,7 +237,7 @@ fn set(table: &Table) -> mlua::Result<[Option<u32>; KEYS]> {
         set[at] = Some(accept(key, value, &KINDS[at])?);
     }
     // The game has snow only in winter.
-    if set[WEATHER] == Some(SNOW) {
+    if matches!(set[WEATHER], Some(SNOW | SNOW_LATER)) {
         if set[SEASON].is_some_and(|season| season != WINTER) {
             return Err(error("season must be winter with weather snow".into()));
         }

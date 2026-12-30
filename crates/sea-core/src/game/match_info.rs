@@ -123,7 +123,9 @@ impl Tracker {
                     season: named(&["summer", "winter"], season).filter(|_| known),
                     time: named(&["day", "night"], time).filter(|_| known),
                     weather: match weather {
-                        1 if variant == 0 => Some("cloudy"),
+                        // Variant 1 is dry at Kick Off; it may start to rain or snow at a later period.
+                        1 if variant < 2 => Some("cloudy"),
+                        2 if variant == 1 => Some("cloudy"),
                         _ => named(&["fine", "rain", "snow"], weather),
                     }
                     .filter(|_| known),
@@ -247,6 +249,7 @@ mod tests {
         let all = |t, w, s| (Some(t), Some(w), Some(s));
         assert_eq!(read([0, 0, 0, 2]), all("day", "fine", "summer"));
         assert_eq!(read([1, 1, 1, 0]), all("night", "cloudy", "winter"));
+        assert_eq!(read([1, 1, 1, 1]), all("night", "cloudy", "winter"));
         assert_eq!(read([1, 1, 1, 2]), all("night", "rain", "winter"));
         assert_eq!(read([0, 2, 1, 2]), all("day", "snow", "winter"));
         assert_eq!(read([2, 3, 2, 0]), (None, None, None));

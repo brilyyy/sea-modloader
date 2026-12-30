@@ -7,7 +7,8 @@ It works only with the one game build Sea knows. Another build is refused.
 ## Install
 
 Build it (see [PLUGINS](../../docs/PLUGINS.md#build-and-enable)). Copy `organic_aero.dll` to `sea/mods/organic-aero/plugin.dll` and
-[`config.toml`](config.toml) next to it. Add `"native:organic-aero"` to `mods` in `sea/sea.toml`. It needs Sea 0.23.0.
+[`config.toml`](config.toml) next to it. Add `"native:organic-aero"` to `mods` in `sea/sea.toml`. It needs Sea 0.23.0, and 0.25.0 to
+follow a weather engine.
 
 If you also use sider, remove `organic_ball.lua` and `organic_aero.lua` there. Otherwise both change the ball.
 
@@ -34,19 +35,20 @@ the ones Sea has [by default](../../docs/SCRIPTING.md#keys-of-an-open-page).
 
 The plugin writes `config.toml` itself. When you update the mod, keep your own file.
 
-## With the mod environment
+## Shared weather
 
-If [`environment`](../environment/README.md) is on too, both use the same weather. What it publishes replaces the settings here:
+With an active weather engine, such as [`weather-engine`](../weather-engine/README.md), the mod follows its `sea:env` (Sea 0.25.0). This is an
+addition of the port, not part of the original by its author, and the original's numbers are not changed. Without an engine the mod uses its
+own wind and settings.
 
-| Value | |
-|---|---|
-| wind | in place of the row Wind, up to 10 m/s |
-| air density | the drag of a real ball, and the curl: thin air slows and bends the ball less |
-| wetness | a wet or dry pitch, while the row Wet grass is on automatic. Rain that starts during the match still counts |
-| seed | the ball of the match: the same seed gives the same ball |
+- **Wind, air, wet pitch and the ball of the match**: the engine's values go where the original takes its own.
+- **The pitch**, added after the original's calculation: a higher or lower bounce and faster or slower fading of spin. While the original's wet
+  pitch is off (dry, damp, snow, frost) also more or less grip, skid and bite on landing, and a slower roll on a heavy pitch. Only with
+  `wet = 0`: 1 and 2 are your own choice.
+- **Puddles**: after it has poured, a ball that rolls through standing water slows down or stops, and one that lands in it bounces less. The
+  picture of the pitch does not show them. `wet` 1 or 2 switches them off.
 
-What it does not publish stays as set here. `environment = false` in `config.toml` turns all of this off. The top of the ORGANIC AERO list
-shows when the wind and the air come from there.
+`environment = false` in `config.toml` switches all of it off.
 
 ## Limits
 

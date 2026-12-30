@@ -22,7 +22,7 @@ export function Install() {
         <ol className="steps">
           <li>Close the game. Copy what is in the zip next to <code>FL_2027.exe</code>: the folder <code>sea</code> and <code>sea-patcher.exe</code>.</li>
           <li>Open that folder in File Explorer, click the address bar, type <code>cmd</code> and press Enter.</li>
-          <li>Run <code>sea-patcher.exe status</code>. It must say <code>original</code>. If it says <code>sider-installed</code>, restore the original exe first: Sea does not install over sider.</li>
+          <li>Run <code>sea-patcher.exe status</code>. Continue for <code>original</code> or <code>sea-legacy</code>. For <code>sea-installed</code>, skip to step 5. If it says <code>sider-installed</code>, restore the original exe first: Sea does not install over sider.</li>
           <li>Run <code>sea-patcher.exe install</code>. It keeps a copy of your exe.</li>
           <li>Start the game. <code>sea/sea.log</code> tells you if Sea is running.</li>
         </ol>

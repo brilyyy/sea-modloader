@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 
-//! Installs, removes or reports the Sea patch in the game's exe. Only the five exact exes it
+//! Installs, removes or reports the Sea patch in the game's exe. Only the seven exact exes it
 //! knows by hash are accepted, and the file is replaced only by a verified temporary copy.
 
 mod patch;
@@ -16,6 +16,7 @@ use tempfile::NamedTempFile;
 
 const ORIGINAL: &str = "original";
 const SEA: &str = "sea-installed";
+const LEGACY: &str = "sea-legacy";
 const SIDER: &str = "sider-installed";
 /// The size of all known exes.
 const SIZE: u64 = 461_007_872;
@@ -54,11 +55,11 @@ fn run(command: &str, path: &Path) -> io::Result<&'static str> {
     let path = path.canonicalize()?;
     let mut bytes = read(&path)?;
     let before = state(&bytes);
-    let digest = Sha256::digest(&bytes);
+
     let after = match (command, before) {
         ("status", _) | ("install", SEA) | ("uninstall", ORIGINAL) => return Ok(before),
-        ("install", ORIGINAL) => SEA,
-        ("uninstall", SEA) => ORIGINAL,
+        ("install", ORIGINAL | LEGACY) => SEA,
+        ("uninstall", SEA | LEGACY) => ORIGINAL,
         (_, SIDER) => {
             return Err(io::Error::other(
                 "sider is installed in it: restore the original first (e.g. FL_2027.exe.pre-sider)",
@@ -74,6 +75,15 @@ fn run(command: &str, path: &Path) -> io::Result<&'static str> {
         .parent()
         .ok_or_else(|| io::Error::other("missing parent"))?;
     let mut temp = NamedTempFile::new_in(dir)?;
+    if before == LEGACY {
+        patch::legacy(&mut bytes, false);
+        if state(&bytes) != ORIGINAL {
+            return Err(io::Error::other("legacy restoration failed"));
+        }
+    }
+    if after == SEA {
+        keep_backup(&path, dir, &bytes, before == ORIGINAL)?;
+    }
     patch::apply(&mut bytes, after == SEA);
     temp.write_all(&bytes)?;
     drop(bytes);
@@ -84,9 +94,6 @@ fn run(command: &str, path: &Path) -> io::Result<&'static str> {
         .set_permissions(fs::metadata(&path)?.permissions())?;
     temp.as_file().sync_all()?;
 
-    if after == SEA {
-        keep_backup(&path, dir, &digest)?;
-    }
     if state(&read(&path)?) != before {
         return Err(io::Error::other("exe changed during patching"));
     }
@@ -95,19 +102,21 @@ fn run(command: &str, path: &Path) -> io::Result<&'static str> {
 }
 
 /// Keeps the original exe as `<exe>.pre-sea`. An existing backup is never replaced, only checked:
-/// it must be the very exe being patched, whose SHA-256 is `digest`.
-fn keep_backup(exe: &Path, dir: &Path, digest: &[u8]) -> io::Result<()> {
+/// it must be the very exe being patched, before any patch.
+fn keep_backup(exe: &Path, dir: &Path, original: &[u8], can_link: bool) -> io::Result<()> {
     let mut name = exe.as_os_str().to_owned();
     name.push(".pre-sea");
     let backup = Path::new(&name);
     // A hard link is instant; copy where the filesystem has none.
-    if !backup.try_exists()? && fs::hard_link(exe, backup).is_err() {
+    if !backup.try_exists()? && (!can_link || fs::hard_link(exe, backup).is_err()) {
         let mut copy = NamedTempFile::new_in(dir)?;
-        io::copy(&mut fs::File::open(exe)?, &mut copy)?;
+        copy.write_all(original)?;
+        copy.as_file()
+            .set_permissions(fs::metadata(exe)?.permissions())?;
         copy.as_file().sync_all()?;
         copy.persist_noclobber(backup)?;
     }
-    if fs::symlink_metadata(backup)?.is_symlink() || Sha256::digest(read(backup)?)[..] != *digest {
+    if fs::symlink_metadata(backup)?.is_symlink() || read(backup)? != original {
         return Err(io::Error::other(
             "the .pre-sea backup is not this exe; refusing to overwrite it: move or rename it, then install again",
         ));
@@ -122,7 +131,9 @@ fn state(bytes: &[u8]) -> &'static str {
         "ef263e8533d7bf1470c7e67b33a3ccdb5b31114bdf57ea47c3cb75b6a09642d1"
         | "8d4c47cdba44723b286a9297911e2583ac0b6d0e18d1701fc6085e03428de3b9" => ORIGINAL,
         "8abc9d36aa5c7da4c4ebc1f0cdf5b7585a3f4e88382a2c0df1879b10408c30f6"
-        | "63861d19af6088a5ce1627186d4178b68dd14faefb7e1c925637b3a560b435ff" => SEA,
+        | "63861d19af6088a5ce1627186d4178b68dd14faefb7e1c925637b3a560b435ff" => LEGACY,
+        "6b2976c4cfd4454b9ed3aef5aaadc360cc2780a3944e35591c39d89de4caca09"
+        | "d6c24c913567bbee7f7fa20320883be0faf132a00e27e987afc175e7bd4ee9f3" => SEA,
         "053a55a75ea917109e427ae2a47c704874f92bce39b34600ad743f62f086c525" => SIDER,
         _ => "unknown",
     }
@@ -167,6 +178,14 @@ mod tests {
         );
         assert_eq!(run("uninstall", &path)?, ORIGINAL);
         assert_eq!(run("status", &path)?, ORIGINAL);
+        assert!(fs::read(&path)? == start);
+        fs::remove_file(dir.path().join("FL_2027.exe.pre-sea"))?;
+        let mut old = start.clone();
+        patch::legacy(&mut old, true);
+        fs::write(&path, old)?;
+        assert_eq!(run("status", &path)?, LEGACY);
+        assert_eq!(run("install", &path)?, SEA);
+        assert_eq!(run("uninstall", &path)?, ORIGINAL);
         assert!(fs::read(&path)? == start);
         Ok(())
     }

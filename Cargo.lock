@@ -25,7 +25,7 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "ball-deform"
-version = "0.23.0"
+version = "0.25.0"
 dependencies = [
  "sea-sdk",
  "toml",
@@ -125,16 +125,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
-name = "environment"
-version = "0.23.0"
-dependencies = [
- "sea-sdk",
- "toml",
-]
-
-[[package]]
 name = "environment-test"
-version = "0.23.0"
+version = "0.25.0"
 dependencies = [
  "sea-sdk",
 ]
@@ -284,7 +276,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "loose-ball"
-version = "0.23.0"
+version = "0.25.0"
 dependencies = [
  "arc-swap",
  "sea-sdk",
@@ -302,7 +294,7 @@ dependencies = [
 
 [[package]]
 name = "match-log"
-version = "0.23.0"
+version = "0.25.0"
 dependencies = [
  "sea-sdk",
 ]
@@ -394,7 +386,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "organic-aero"
-version = "0.23.0"
+version = "0.25.0"
 dependencies = [
  "arc-swap",
  "sea-sdk",
@@ -515,7 +507,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "sea-core"
-version = "0.23.0"
+version = "0.25.0"
 dependencies = [
  "iced-x86",
  "memchr",
@@ -534,7 +526,7 @@ dependencies = [
 
 [[package]]
 name = "sea-patcher"
-version = "0.23.0"
+version = "0.25.0"
 dependencies = [
  "sha2",
  "tempfile",
@@ -542,11 +534,12 @@ dependencies = [
 
 [[package]]
 name = "sea-script"
-version = "0.23.0"
+version = "0.25.0"
 dependencies = [
  "arc-swap",
  "mlua",
  "png",
+ "sea-sdk",
  "sea-ui",
  "sea-vfs",
  "serde_json",
@@ -558,15 +551,15 @@ dependencies = [
 
 [[package]]
 name = "sea-sdk"
-version = "0.4.0"
+version = "0.5.0"
 
 [[package]]
 name = "sea-shader"
-version = "0.23.0"
+version = "0.25.0"
 
 [[package]]
 name = "sea-ui"
-version = "0.23.0"
+version = "0.25.0"
 dependencies = [
  "miniz_oxide 0.9.1",
  "sea-shader",
@@ -574,7 +567,7 @@ dependencies = [
 
 [[package]]
 name = "sea-vfs"
-version = "0.23.0"
+version = "0.25.0"
 dependencies = [
  "tempfile",
 ]
@@ -655,7 +648,7 @@ checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 
 [[package]]
 name = "skip-intro"
-version = "0.23.0"
+version = "0.25.0"
 dependencies = [
  "memchr",
  "sea-sdk",
@@ -809,6 +802,17 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+
+[[package]]
+name = "weather-engine"
+version = "0.25.0"
+dependencies = [
+ "miniz_oxide 0.9.1",
+ "sea-sdk",
+ "sea-shader",
+ "serde_json",
+ "toml",
+]
 
 [[package]]
 name = "windows"

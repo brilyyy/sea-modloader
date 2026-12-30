@@ -7,7 +7,7 @@
 use core::{
     ffi::c_void,
     mem::size_of,
-    sync::atomic::{AtomicPtr, AtomicU32},
+    sync::atomic::{AtomicPtr, AtomicU32, Ordering},
 };
 
 pub const MAJOR: u16 = 1;
@@ -79,7 +79,7 @@ pub const IMAGE_DISABLE: u32 = 4;
 pub const SHARED_VALUES: usize = 31;
 
 /// Numbers one plugin publishes for the others, for [`HostRecord::shared`]. A seqlock: `seq` is 0
-/// before the first write and odd during one; `data` are `f32` bits, `NaN` for "not set". It never
+/// before the first write and odd during one, or after [`SharedBlock::clear`]; `data` are `f32` bits, `NaN` for "not set". It never
 /// moves and is never freed.
 #[repr(C)]
 #[derive(Debug)]
@@ -93,6 +93,14 @@ impl SharedBlock {
         Self {
             seq: AtomicU32::new(0),
             data: [const { AtomicU32::new(0) }; SHARED_VALUES],
+        }
+    }
+
+    /// For Sea, when the writer of the block is gone: readers get `None` until the next write. `seq` is
+    /// left odd and not set back to 0, so that a reader in the middle never sees the same number again.
+    pub fn clear(&self) {
+        if self.seq.load(Ordering::Relaxed) != 0 {
+            self.seq.fetch_or(1, Ordering::Release);
         }
     }
 }

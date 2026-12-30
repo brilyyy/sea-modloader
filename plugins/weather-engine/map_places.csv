@@ -1,0 +1,103 @@
+# Where each team plays, for weather = "real": team;latitude;longitude;name
+# Home team decides. A team not listed here keeps the game's weather; add its row.
+# England
+100;53.46;-2.29;Manchester United
+101;51.55;-0.11;Arsenal
+102;51.48;-0.19;Chelsea
+103;53.43;-2.96;Liverpool
+104;53.78;-1.57;Leeds United
+106;54.98;-1.62;Newcastle United
+107;52.51;-1.88;Aston Villa
+173;53.48;-2.20;Manchester City
+177;53.43;-2.99;Everton
+178;51.47;-0.22;Fulham
+179;51.60;-0.07;Tottenham Hotspur
+377;50.86;-0.08;Brighton
+382;51.40;-0.09;Crystal Palace
+386;52.06;1.14;Ipswich Town
+389;52.94;-1.13;Nottingham Forest
+396;54.91;-1.39;Sunderland
+1589;53.75;-0.37;Hull City
+4071;50.74;-1.84;Bournemouth
+4180;51.49;-0.29;Brentford
+4183;52.45;-1.50;Coventry City
+# Italy
+119;45.48;9.12;Inter
+120;45.11;7.64;Juventus
+121;45.48;9.12;Milan
+122;41.93;12.45;Lazio
+123;44.79;10.34;Parma
+124;43.78;11.28;Fiorentina
+125;41.93;12.45;Roma
+186;44.49;11.31;Bologna
+190;46.08;13.20;Udinese
+234;45.71;9.68;Atalanta
+320;39.20;9.14;Cagliari
+323;44.42;8.95;Genoa
+327;40.83;14.19;Napoli
+333;45.04;7.65;Torino
+1919;44.71;10.65;Sassuolo
+4219;45.81;9.07;Como
+4229;45.43;12.36;Venezia
+4234;41.64;13.35;Frosinone
+4237;40.37;18.21;Lecce
+4914;45.58;9.31;Monza
+# Spain
+108;41.38;2.12;Barcelona
+109;40.45;-3.69;Real Madrid
+110;39.47;-0.36;Valencia
+111;43.37;-8.42;Deportivo La Coruna
+172;40.44;-3.60;Atletico Madrid
+194;37.36;-5.98;Real Betis
+195;42.21;-8.74;Celta Vigo
+196;43.30;-1.97;Real Sociedad
+258;43.26;-2.95;Athletic Club
+259;41.35;2.08;Espanyol
+260;36.73;-4.43;Malaga
+263;42.80;-1.64;Osasuna
+264;43.48;-3.79;Racing Santander
+265;37.38;-5.97;Sevilla
+267;39.94;-0.10;Villarreal
+361;38.27;-0.66;Elche
+362;40.33;-3.71;Getafe
+366;39.49;-0.36;Levante
+370;40.39;-3.66;Rayo Vallecano
+4145;42.84;-2.69;Alaves
+# Germany
+126;51.49;7.45;Borussia Dortmund
+127;48.22;11.62;Bayern Munich
+128;51.04;7.00;Bayer Leverkusen
+129;53.59;9.90;Hamburger SV
+184;51.55;7.07;Schalke 04
+185;53.07;8.84;Werder Bremen
+225;51.17;6.39;Borussia Monchengladbach
+226;50.07;8.65;Eintracht Frankfurt
+227;48.02;7.89;SC Freiburg
+231;48.79;9.23;VfB Stuttgart
+436;49.98;8.22;Mainz 05
+4124;48.32;10.89;Augsburg
+4126;49.24;8.89;Hoffenheim
+4137;50.93;6.87;Koln
+4140;52.46;13.57;Union Berlin
+4324;51.73;8.71;Paderborn
+5010;51.35;12.35;RB Leipzig
+9009;49.32;7.12;Elversberg
+# France
+112;43.73;7.42;Monaco
+113;43.27;5.40;Marseille
+114;48.84;2.25;Paris Saint-Germain
+180;47.79;3.59;Auxerre
+181;45.77;4.98;Lyon
+182;50.43;2.81;Lens
+212;47.96;0.22;Le Mans
+213;50.61;3.13;Lille
+217;43.71;7.19;Nice
+218;48.11;-1.71;Rennes
+221;43.58;1.43;Toulouse
+403;47.46;-0.53;Angers
+413;49.50;0.17;Le Havre
+414;47.75;-3.37;Lorient
+420;48.31;4.07;Troyes
+1329;48.40;-4.46;Brest
+4211;48.82;2.35;Paris FC
+4213;48.56;7.75;Strasbourg

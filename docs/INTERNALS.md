@@ -6,12 +6,20 @@ It is 461,007,872 bytes, and its original SHA-256 is `ef263e8533d7bf1470c7e67b33
 Sea also accepts a copy that differs only in the name of one import. Its SHA-256 is
 `8d4c47cdba44723b286a9297911e2583ac0b6d0e18d1701fc6085e03428de3b9`. Plugins get this hash as the name of the build, for both files.
 
-All addresses are RVAs of that build. The names are ours.
+All addresses are RVAs of that build. The names are ours. What is known but not used yet is in [NOTES](../NOTES.md).
 
 ## Loading
 
-- Sea's stub is called at 015d021e. This happens before the window setup and outside the message loop. The stub sits in padding at 1b95f120.
-  It loads `sea\sea.dll` once, from the folder of the exe. Then it goes on at 015d0227.
+- Since 0.24.1 the call at 00404d97 goes to padding at 1b95f120. The stub calls the original
+  00408af0 first (612-byte read or defaults), loads `sea\sea.dll` from the exe folder, then calls
+  `sea_settings` with RDI (036f0570) before resuming at 00404d9c. The caller copies width at 00404dcf.
+  The old patch at 015d021e only started the asynchronous worker. The patcher restores it before upgrading.
+- The synchronous callback checks the buffer address, WECF magic and version 107 independently of the
+  worker's CPK scan. Flags at +08 use masks 1 fullscreen, 4 gameplay 60 FPS, 8 replay 60 FPS, 10 XInput,
+  100 HDR and e00 VSync (200/400/800). Width and height are u32 at +0c and +10. All offsets and masks are hex.
+- Title update 00a9a8f0 checks the dword at +9c before polling input at 00a9a6c0. Both
+  00a98d00 and 00a9a8de set it to 1 on acceptance. Sea hides the startup badge on that
+  update, leaving the input polling code available to skip-intro.
 - The CRI library does not call Windows through the import table. It uses a second array of pointers in `.rdata` instead (ReadFile at 0252f3e0).
 
 ## CPK files

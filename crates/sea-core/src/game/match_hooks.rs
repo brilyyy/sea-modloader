@@ -13,9 +13,12 @@ use super::{
 use crate::{
     cpk::prepare,
     last_error,
-    patch::{MAX_PATH, hook, memory, signatures::MATCH},
+    patch::{
+        MAX_PATH, hook, memory,
+        signatures::{MATCH, TITLE_UPDATE},
+    },
 };
-use sea_script::Decided;
+use sea_script::{CHOICES, Decided};
 use std::{
     fs::File,
     io::{self, Write},
@@ -39,6 +42,8 @@ const MODE_TABLE: usize = 0x034fc9c0;
 const MODE_COUNT: u32 = 0x3d;
 
 type Copy = unsafe extern "system" fn(usize, usize) -> usize;
+type TitleUpdate = unsafe extern "system" fn(usize, u32) -> usize;
+static TITLE: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
 type Reset = unsafe extern "system" fn(usize);
 static TEAM: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
 static SETTINGS: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
@@ -98,8 +103,33 @@ pub fn install(
     ACTIVE.store(true, Ordering::Release);
     if let Err(e) = poll::start(base, log, probe) {
         let _ = (&*log).write_all(format!("state poll not started: {e}\n").as_bytes());
+    } else {
+        // SAFETY: title_update takes the title object in RCX and an integer in EDX.
+        if let Err(e) = unsafe {
+            hook::install(
+                base,
+                &TITLE_UPDATE,
+                title_update as TitleUpdate as usize,
+                &TITLE,
+            )
+        } {
+            let _ = writeln!(&*log, "title badge hook unavailable: {e}");
+        }
     }
     Ok(())
+}
+
+unsafe extern "system" fn title_update(this: usize, input: u32) -> usize {
+    use crate::overlay::present;
+    // Both acceptance paths set +9c before this next update, including skip-intro.
+    if present::badge() && last_error::preserve(|| read(this, 0x9c)) == Some(1u32.to_le_bytes()) {
+        present::set_badge(false);
+    }
+    // SAFETY: hook::install publishes the matching trampoline before redirecting this call.
+    unsafe {
+        let original: TitleUpdate = std::mem::transmute(TITLE.load(Ordering::Acquire));
+        original(this, input)
+    }
 }
 
 /// The poll thread's part of `match_info`: the kits. Read under the same lock as the hooks use,
@@ -350,7 +380,7 @@ fn apply_rules(dest: usize) -> Option<()> {
     let result = write_rules(m, &image, &decided).inspect(|_| {
         *replaced = Replaced::new(&committed, &decided);
     });
-    log_rules(state, result)
+    log_rules(state, committed.choice, result)
 }
 
 /// Writes the settings into the live record; returns what changed.
@@ -368,10 +398,12 @@ fn write_rules(m: usize, image: &[u8; IMAGE], decided: &Decided) -> Result<Vec<S
 }
 
 /// A refusal is logged once, a change every time.
-fn log_rules(state: &State, result: Result<Vec<String>, String>) -> Option<()> {
+fn log_rules(state: &State, choice: u32, result: Result<Vec<String>, String>) -> Option<()> {
+    let choice = usize::try_from(choice).ok();
+    let choice = choice.and_then(|at| CHOICES.get(at)).unwrap_or(&"unset");
     let line = match result {
         Ok(changes) if changes.is_empty() => return Some(()),
-        Ok(changes) => format!("game rule: {}\n", changes.join(", ")),
+        Ok(changes) => format!("game rule: {} (menu {choice})\n", changes.join(", ")),
         Err(e) if !state.refused.swap(true, Ordering::Relaxed) => {
             format!("game rule not applied: {e}\n")
         }

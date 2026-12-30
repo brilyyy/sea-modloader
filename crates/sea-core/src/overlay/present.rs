@@ -70,7 +70,7 @@ static PRESENT1: AtomicUsize = AtomicUsize::new(0);
 static OPEN: AtomicUsize = AtomicUsize::new(0);
 /// The page that was open last, to open it again.
 static LAST: AtomicUsize = AtomicUsize::new(1);
-/// Sea's own bar while nothing is open: from the start of the game to the first kickoff.
+/// Sea's own bar while nothing is open: from the start of the game until the title screen accepts input.
 static BADGE: AtomicBool = AtomicBool::new(false);
 static FAILED: AtomicBool = AtomicBool::new(false);
 /// A back buffer that cannot be drawn on was logged.
@@ -103,7 +103,7 @@ pub fn turn(turn: Turn, pages: usize) {
     }
 }
 
-/// Turned on only by what can also see the kickoff, so that it never stays for good.
+/// The state poll can still hide the badge at kickoff if the title hook is unavailable.
 #[allow(dead_code)] // not in examples/overlay.rs
 pub fn set_badge(on: bool) {
     BADGE.store(on, Ordering::Relaxed);

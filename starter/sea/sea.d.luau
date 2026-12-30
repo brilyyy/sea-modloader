@@ -44,13 +44,16 @@ export type SeaRuleWhen = {
     tournament: number?,
     stadium: number?,
     season: ("summer" | "winter")?,
+    time: ("day" | "night")?,
     stage: number?,
+    competition: boolean?,
+    choice: ("home" | "random" | "fixed")?,
 }
 
 export type SeaRuleSet = {
     stadium: number?,
     time: ("day" | "night")?,
-    weather: ("fine" | "cloudy" | "rain" | "snow")?,
+    weather: ("fine" | "cloudy" | "rain" | "snow" | "rain_later" | "snow_later")?,
     season: ("summer" | "winter")?,
     grass: number?,
     pitch: number?,

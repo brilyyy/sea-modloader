@@ -2,6 +2,48 @@
 
 What changed in each version of Sea, newest first. All of these are previews.
 
+## 0.25.0 (2026-12-31)
+
+The weather of a match can be the real one, and it can change while you play.
+
+### New
+
+- The plugin [weather-engine](plugins/weather-engine/README.md) chooses the weather of every match. It takes the real weather of the home team's town on the date of the match, from Open-Meteo, else that of a temperate climate. Rain and snow start and stop during the match, the pitch gets wet and dries, and temperature and wind change.
+- The same plugin sets how hard it rains and snows, fades rain and snow in and out, takes numbers past the game's own, and a storm has lightning and thunder.
+- `sea:env`: one name for the weather that mods share, as a shared block and a message, with the grip, skid, roll, bounce, spin and puddles of the pitch. A weather engine fills it. Without one it is empty, and every mod uses its own settings.
+- [`when.time`](docs/SCRIPTING.md#matching-a-rule) for game rules, and the weathers `"rain_later"` and `"snow_later"`.
+- The editor types know every field of a game rule, also those of 0.24.0.
+
+### Changed
+
+- The plugin `environment` is now `weather-engine`: see its [page](plugins/weather-engine/README.md) for how to move. `environment:env` is gone.
+- [organic-aero](plugins/organic-aero/README.md) follows the weather engine: wind, air, the pitch, spin and puddles. The numbers of the original are not changed, and the picture does not show the puddles yet.
+
+## 0.24.1 (2026-12-29)
+
+Change game settings in `sea.toml` without opening `Settings.exe`. Your `settings.dat` stays untouched.
+
+### New
+
+- [Game settings](docs/GUIDE.md#game-settings) in `sea.toml` for resolution, fullscreen, HDR, gameplay and replay FPS, VSync and XInput. Run the new `sea-patcher.exe install` once to upgrade the startup patch.
+
+### Fixed
+
+- The Sea badge now disappears when you confirm the title screen with the keyboard or controller. You can still open the overlay with Space.
+
+## 0.24.0 (2026-12-29)
+
+Game rules can tell exhibitions from competitions, and can follow the stadium menu.
+
+### New
+
+- [`when.competition` and `when.choice`](docs/SCRIPTING.md#matching-a-rule) for game rules: a match of a competition or not, and `"home"`, `"random"` or `"fixed"` in the stadium menu.
+- The plugin [environment](plugins/weather-engine/README.md) can set the time, season and weather of a match, with weights per competition.
+
+### Changed
+
+- The `game rule:` line in `sea.log` ends with what the stadium menu said.
+
 ## 0.23.0 (2026-12-29)
 
 A plugin that does not run is shown on screen, and a refused plugin leaves no changed code behind.
@@ -28,7 +70,7 @@ Native plugins can share values that hooks read, a new plugin publishes the weat
 ### New
 
 - [Shared values](docs/PLUGINS.md#shared-values) for plugins (plugin ABI 1.4, `sea-sdk` 0.2.0): one plugin publishes numbers, others read them, also from a hook.
-- The plugin [environment](plugins/environment/README.md) publishes wind, temperature, air density, wetness and more, as shared values and as a message for scripts.
+- The plugin [environment](plugins/weather-engine/README.md) publishes wind, temperature, air density, wetness and more, as shared values and as a message for scripts.
 - `match_info` has `grass` and `pitch`: the grass length and pitch condition of the match, for scripts and plugins.
 - A small bar with the logo and `Sea 0.22.0` shows from the start of the game until the first kickoff, when a script or plugin is active.
 - `[sea.overlay] prev`, `next` and `remap` in `sea.toml`, and the standard keys `Nav` with `Host::bind_nav` and `Host::typing` in `sea-sdk`.

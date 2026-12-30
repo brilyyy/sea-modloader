@@ -25,6 +25,7 @@ pub mod poll;
 pub mod probe_lines;
 pub mod record;
 pub mod rules;
+pub mod settings;
 pub mod state;
 pub mod uniform;
 #[cfg(windows)]

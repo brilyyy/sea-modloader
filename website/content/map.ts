@@ -15,7 +15,7 @@ export const GROUPS: Group[] = [
     { path: '/docs/install', name: 'Install', title: 'Install Sea', parts: [`${G}#`, `${G}#install`, `${G}#what-it-does`, `${G}#build`], about: 'What you need, what goes where, and how to remove it.' },
     { path: '/docs/first-mod', name: 'Your first mod', parts: [`${G}#your-first-mod`], about: 'A folder, one line in sea.toml, and a script that shows the score.' },
     { path: '/docs/agent', name: 'With an agent', title: 'Make a mod with an agent', parts: ['starter/sea/AGENTS.md'], about: 'The guide your coding agent reads: what to write, how to check it, and what it must leave to you.', demo: ['agent', 'loop'] },
-    { path: '/docs/sea-toml', name: 'sea.toml', parts: [`${G}#seatoml`], about: 'Which mods are on, and every other setting of Sea.' },
+    { path: '/docs/sea-toml', name: 'sea.toml', parts: [`${G}#seatoml`, `${G}#game-settings`], about: 'Which mods are on, and every other setting of Sea.' },
     { path: '/docs/trouble', name: "Something doesn't work", title: "Something doesn't work", parts: [`${G}#if-something-goes-wrong`, `${C}#reporting-a-crash`], about: 'Where to look, and how to play without mods.' },
   ] },
   { name: 'Scripts', pages: [
@@ -60,8 +60,8 @@ export const GROUPS: Group[] = [
   { name: 'Ecosystem', pages: [
     { path: '/docs/ecosystem', name: 'Mod ecosystem', parts: ['docs/ECOSYSTEM.md'], about: 'Plugins and mods made for Sea, and how to add yours.' },
     { path: `${p}/skip-intro`, name: 'skip-intro', parts: ['plugins/skip-intro/README.md'], about: 'Goes straight past logos, opening movie and title screen. The plugin that comes with Sea.', demo: ['plugins', 'intro'] },
-    { path: `${p}/environment`, name: 'environment', parts: ['plugins/environment/README.md'], about: 'Publishes wind, temperature, rain and more for other mods.' },
-    { path: `${p}/organic-aero`, name: 'organic-aero', parts: ['plugins/organic-aero/README.md'], about: 'Kicks, flight and bounce more like a real ball. A port of the mods by bobbitozx.' },
+    { path: `${p}/weather-engine`, name: 'weather-engine', parts: ['plugins/weather-engine/README.md'], about: 'Chooses the weather of every match, lets it change during play, and publishes wind, temperature, rain and more for other mods.' },
+    { path: `${p}/organic-aero`, name: 'organic-aero', parts: ['plugins/organic-aero/README.md'], about: 'Kicks, flight and bounce more like a real ball, also in rain and snow. A port of the mods by bobbitozx.' },
     { path: `${p}/loose-ball`, name: 'loose-ball', parts: ['plugins/loose-ball/README.md'], about: 'Players fight for a loose ball. A port of the mod by bobbitozx.' },
     { path: `${p}/sdk-changelog`, name: 'SDK changelog', parts: ['crates/sea-sdk/CHANGELOG.md'], about: 'What changed in each version of sea-sdk.' },
   ] },

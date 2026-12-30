@@ -7,7 +7,10 @@ use crate::patch::{
     relocate::{PATCH, jump},
 };
 use sea_script::Placement;
-use sea_sdk::abi::{self, HostRecord, ImageRecord, SharedBlock, Str};
+use sea_sdk::{
+    abi::{self, HostRecord, ImageRecord, SharedBlock, Str},
+    env,
+};
 use std::{
     collections::BTreeMap,
     ffi::c_void,
@@ -358,6 +361,17 @@ fn block(name: String, own: bool) -> Result<&'static SharedBlock, String> {
     Ok(*block)
 }
 
+/// The weather engine is gone: its block is empty again, and may be published once more.
+fn clear_env() {
+    let mut all = SHARED.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((block, written)) = all.get_mut(env::TOPIC) {
+        // shortcut: a detour or thread that a dead engine left behind can still fill it; that would need
+        // a block of its own for the writer and a copy.
+        block.clear();
+        *written = false;
+    }
+}
+
 unsafe extern "C" fn shared(
     ctx: *mut c_void,
     name: Str,
@@ -369,7 +383,11 @@ unsafe extern "C" fn shared(
     unsafe {
         service(ctx, error, |c| {
             let own = own != 0;
-            out.write(block(c.native.block_name(name.get(), own)?, own)?);
+            let name = c.native.block_name(name.get(), own)?;
+            if own && name == env::TOPIC {
+                c.native.claim_env(clear_env)?;
+            }
+            out.write(block(name, own)?);
             Ok(())
         })
     }

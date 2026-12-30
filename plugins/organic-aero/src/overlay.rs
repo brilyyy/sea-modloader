@@ -65,8 +65,10 @@ pub struct Live<'a> {
     pub wet: bool,
     pub snow: bool,
     pub wind: [f32; 2],
-    /// The wind and the density of the air (against the measured one) from `environment`.
+    /// The wind and the density of the air (against the measured one) from the weather engine.
     pub env_wind: bool,
+    /// The pitch and the spin follow the weather engine.
+    pub env_pitch: bool,
     pub env_air: Option<f32>,
     /// 0 not yet, 1 written, 2 the game's own.
     pub phys_state: u8,
@@ -1072,6 +1074,9 @@ fn aero_status(out: &mut Vec<String>, live: &Live, cfg: &Config) {
                 live.real
             )
         });
+        if live.env_pitch {
+            out.push("pitch and spin: from the weather engine".into());
+        }
         let [x, z] = live.wind.map(f64::from);
         let mut wind = if (a.wind == 0 && !live.env_wind) || !a.enabled {
             "wind: none".to_string()
@@ -1087,7 +1092,7 @@ fn aero_status(out: &mut Vec<String>, live: &Live, cfg: &Config) {
             format!("wind: {speed:.1} m/s ({:.0} km/h) {way}", speed * 3.6)
         };
         if live.env_wind {
-            wind.push_str(", from the mod environment");
+            wind.push_str(", from the weather engine");
         }
         if let Some(air) = live.env_air {
             wind.push_str(&format!(", air at {:.0}%", air * 100.0));

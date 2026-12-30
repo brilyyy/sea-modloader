@@ -22,6 +22,7 @@
 
 pub mod abi;
 pub mod code;
+pub mod env;
 pub mod memory;
 pub mod menu;
 mod nav;

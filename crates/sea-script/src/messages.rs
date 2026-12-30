@@ -11,6 +11,7 @@ use crate::{
     vm::{LOG_MESSAGE_LIMIT, Logger, Vm},
 };
 use mlua::{Function, Lua, Table, Value};
+use sea_sdk::env;
 use serde_json::{Map, Number, Value as Json};
 use std::{
     cell::RefCell,
@@ -136,6 +137,11 @@ struct State {
     exposed: HashSet<(End, String)>,
     /// By mod and name, with the side that sent it.
     kept: BTreeMap<(usize, String), (Side, Arc<str>)>,
+    /// The mod of the weather engine, and what empties its shared block.
+    engine: Option<(usize, fn())>,
+    /// Whether the engine's message has been sent, and the one that is kept.
+    env_sent: bool,
+    env: Option<Arc<str>>,
     pending: HashMap<u64, Pending>,
     inbox: [Inbox; 2],
     /// Sides still loading. Until both are done, what is sent waits in `held`.
@@ -158,9 +164,9 @@ impl State {
         true
     }
 
-    fn message(&mut self, to: End, from: usize, name: &str, value: Arc<str>) {
+    fn message(&mut self, to: End, from: Arc<str>, name: &str, value: Arc<str>) {
         let item = Item::Message {
-            from: self.ids[from].clone(),
+            from,
             name: name.into(),
             value,
         };
@@ -196,6 +202,25 @@ impl State {
         Ok(())
     }
 
+    /// [`env::TOPIC`] as who sends it and its name.
+    fn env_name() -> (Arc<str>, &'static str) {
+        let (from, name) = env::TOPIC.split_once(':').unwrap_or_default();
+        (from.into(), name)
+    }
+
+    /// The weather message comes from Sea, whichever mod is the engine.
+    fn send_env(&mut self, value: Arc<str>, keep: bool) {
+        let (from, name) = Self::env_name();
+        let ends = self.listens.get(env::TOPIC).into_iter().flatten().copied();
+        for to in ends.collect::<Vec<_>>() {
+            self.message(to, from.clone(), name, value.clone());
+        }
+        self.env_sent = true;
+        if keep {
+            self.env = Some(value);
+        }
+    }
+
     /// Delivers what [`Out`] says, at once.
     fn route(&mut self, from: End, out: Out) -> Option<String> {
         match out {
@@ -203,10 +228,15 @@ impl State {
                 if !self.listens.entry(topic.clone()).or_default().insert(from) {
                     return None;
                 }
+                if topic == env::TOPIC {
+                    let (sea, name) = Self::env_name();
+                    self.message(from, sea, name, self.env.clone()?);
+                    return None;
+                }
                 let (id, name) = topic.split_once(':')?;
                 let slot = self.ids.iter().position(|other| &**other == id)?;
                 let (_, value) = self.kept.get(&(slot, name.into()))?;
-                self.message(from, slot, name, value.clone());
+                self.message(from, self.ids[slot].clone(), name, value.clone());
             }
             Out::Listen { topic, on: false } => {
                 if let Some(ends) = self.listens.get_mut(&topic) {
@@ -215,11 +245,13 @@ impl State {
             }
             Out::Expose { name, on: true } => drop(self.exposed.insert((from, name))),
             Out::Expose { name, on: false } => drop(self.exposed.remove(&(from, name))),
+            // Only [`Link::emit_env`] queues this name: any other has no colon.
+            Out::Emit { name, value, keep } if name == env::TOPIC => self.send_env(value, keep),
             Out::Emit { name, value, keep } => {
                 let topic = format!("{}:{name}", self.ids[from.0]);
                 let ends = self.listens.get(&topic).into_iter().flatten().copied();
                 for to in ends.collect::<Vec<_>>() {
-                    self.message(to, from.0, &name, value.clone());
+                    self.message(to, self.ids[from.0].clone(), &name, value.clone());
                 }
                 if keep {
                     return self.keep(from, name, value).err();
@@ -339,6 +371,9 @@ impl Bus {
                 listens: HashMap::new(),
                 exposed: HashSet::new(),
                 kept: BTreeMap::new(),
+                engine: None,
+                env_sent: false,
+                env: None,
                 pending: HashMap::new(),
                 inbox: Default::default(),
                 loading: [true, plugins],
@@ -418,6 +453,43 @@ impl Bus {
     /// A plugin that gets no more events. Its kept values stay.
     pub(crate) fn stop(&self, end: End) {
         self.change(end.1, |state| state.forget(end, NOT_RUNNING));
+    }
+
+    /// Makes the mod in `slot` the weather engine, unless another one is. `clear` empties the
+    /// shared block, see [`Bus::release_env`].
+    pub(crate) fn claim_env(&self, slot: usize, clear: fn()) -> Result<(), String> {
+        let mut state = self.state();
+        if let Some((other, _)) = state.engine
+            && other != slot
+        {
+            let id = &state.ids[other];
+            return Err(format!(
+                "{} is published by the mod {id} already",
+                env::TOPIC
+            ));
+        }
+        state.engine = Some((slot, clear));
+        Ok(())
+    }
+
+    pub(crate) fn is_engine(&self, slot: usize) -> bool {
+        self.state()
+            .engine
+            .is_some_and(|(engine, _)| engine == slot)
+    }
+
+    /// If the plugin in `slot` is the weather engine, it is not any more: the block is emptied and
+    /// the message, if there was one, becomes `{}`.
+    pub(crate) fn release_env(&self, slot: usize) {
+        let taken = self.state().engine.take_if(|(engine, _)| *engine == slot);
+        let Some((_, clear)) = taken else { return };
+        clear();
+        self.change(Side::Plugin, |state| {
+            if std::mem::take(&mut state.env_sent) {
+                state.send_env("{}".into(), true);
+                state.env_sent = false;
+            }
+        });
     }
 
     /// The next item of a side, with the mod it is for.
@@ -552,20 +624,29 @@ impl Link {
     /// `value` is checked JSON. A message too many for one callback is dropped and counted.
     pub(crate) fn emit(&self, name: &str, value: Arc<str>, keep: bool) -> Result<(), String> {
         check_name(name)?;
+        self.queue_emit(name, value, keep);
+        Ok(())
+    }
+
+    /// [`env::TOPIC`], for the weather engine only: the caller checks that.
+    pub(crate) fn emit_env(&self, value: Arc<str>, keep: bool) {
+        self.queue_emit(env::TOPIC, value, keep);
+    }
+
+    fn queue_emit(&self, name: &str, value: Arc<str>, keep: bool) {
         let waiting = self.out.borrow().iter().fold((0, 0), |sum, out| match out {
             Out::Emit { value, .. } => (sum.0 + 1, sum.1 + value.len()),
             _ => sum,
         });
         if waiting.0 >= QUEUE_CAPACITY || waiting.1 + value.len() > INBOX_BYTES {
             self.shared.bus.state().inbox[self.end.1 as usize].dropped += 1;
-            return Ok(());
+            return;
         }
         self.queue(Out::Emit {
             name: name.into(),
             value,
             keep,
         });
-        Ok(())
     }
 
     /// `value` is checked JSON. Returns the id its reply will have.

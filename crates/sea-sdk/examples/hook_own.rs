@@ -3,16 +3,22 @@
 //! calls everything ABI 1.2 added and logs what comes back.
 #![deny(unsafe_op_in_unsafe_fn)]
 
-use sea_sdk::{Error, Event, Host, Image, Plugin, export_plugin};
-use std::sync::atomic::{AtomicPtr, Ordering};
+use sea_sdk::{Error, Event, Host, Image, Plugin, Shared, env, export_plugin};
+use std::sync::{
+    OnceLock,
+    atomic::{AtomicPtr, Ordering},
+};
 
 type Target = extern "C" fn(u64) -> u64;
 static ORIGINAL: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
+/// `sea:env`, which the detour adds, so that the loader sees what a game thread reads.
+static ENV: OnceLock<Shared> = OnceLock::new();
 
 extern "C" fn detour(n: u64) -> u64 {
     // SAFETY: Sea stored the original before it redirected the function here.
     let original: Target = unsafe { std::mem::transmute(ORIGINAL.load(Ordering::Acquire)) };
-    original(n) + 1000
+    let [extra] = ENV.get().map_or([0.0], |env| env.get_or([0.0]));
+    original(n) + 1000 + extra as u64
 }
 
 struct HookOwn;
@@ -117,6 +123,9 @@ fn shared(host: &Host) -> Result<(), Error> {
     if let Err(e) = host.publish("numbers") {
         host.log(&format!("publish: {e}"));
     }
+    // This plugin is the weather engine of the test, until it panics.
+    let _ = ENV.set(host.shared(env::TOPIC)?);
+    host.publish(env::TOPIC)?.set(&[2000.0]);
     Ok(())
 }
 
@@ -143,6 +152,9 @@ fn parity(host: &Host) -> Result<(), Error> {
 
 /// Changes the function and refuses, so that Sea takes both changes back.
 fn refuse(host: &Host) -> Result<(), Error> {
+    if let Err(e) = host.publish(env::TOPIC) {
+        host.log(&format!("publish: {e}"));
+    }
     // mov rax, imm64 / 8 bytes of nop / add rax, rcx / ret
     let pattern = "48 b8 0d f0 fe ca 0d f0 ad ba 0f 1f 84 00 00 00 00 00 48 01 c8 c3";
     // SAFETY: the loader built these bytes for this test, and nothing else runs them now.

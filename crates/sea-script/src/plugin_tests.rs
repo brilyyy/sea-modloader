@@ -763,6 +763,8 @@ fn a_plugin_has_the_score_sound_store_and_game_calls() {
         stadium: 1,
         season: 0,
         stage: None,
+        choice: 2,
+        time: 0,
     });
     let minutes = GAME_KEYS.iter().position(|&key| key == "minutes").unwrap();
     assert_eq!(decided[minutes].as_ref().map(|d| d.0), Some(20));
@@ -781,4 +783,104 @@ fn a_plugin_has_the_score_sound_store_and_game_calls() {
     assert!(script.contains("who") && !script.contains("n = 3"));
     assert!(plugin.contains("n = 3") && !plugin.contains("who"));
     assert!(!data.join("plugin/b.toml").exists());
+}
+
+/// A block `sea:env` as `sea-core` holds it: written once, so a test sees when it is emptied.
+fn written() -> &'static sea_sdk::abi::SharedBlock {
+    let block: &sea_sdk::abi::SharedBlock = Box::leak(Box::default());
+    block.seq.store(2, std::sync::atomic::Ordering::Relaxed);
+    block
+}
+
+fn emptied(block: &sea_sdk::abi::SharedBlock) -> bool {
+    block.seq.load(std::sync::atomic::Ordering::Relaxed) % 2 == 1
+}
+
+#[test]
+fn a_weather_engine_sends_as_sea_and_leaves_nothing_behind() {
+    static REFUSED: std::sync::OnceLock<&sea_sdk::abi::SharedBlock> = std::sync::OnceLock::new();
+    static PANICKED: std::sync::OnceLock<&sea_sdk::abi::SharedBlock> = std::sync::OnceLock::new();
+    let mods = Mods::new(&["refused", "engine", "second", "reader"]);
+    fs::write(
+        mods.0.path().join("reader/main.luau"),
+        r#"return {init = function(ctx)
+            ctx.on("sea:env", function(v) ctx.log(`script {v.wind}`) end)
+            assert(not pcall(ctx.emit, "sea:env", 1))
+        end}"#,
+    )
+    .unwrap();
+    let ids = ["refused", "engine", "second", "reader"];
+    let (tx, rx) = mpsc::channel();
+    let log = move |line: &str| drop(tx.send(line.to_string()));
+    let folders = ids.map(|id| (id.to_string(), mods.0.path().join(id)));
+    let native: Vec<_> = ids.map(String::from).into();
+    let host = Host::start(folders.into(), &native, &mods.0.path().join("data"), log);
+    let host = host.unwrap().unwrap();
+    let (tx, plugin_rx) = mpsc::channel();
+    host.start_plugins(
+        |_| {},
+        move |native| {
+            let tx = tx.clone();
+            match &*native.id {
+                "refused" => {
+                    let block = REFUSED.get_or_init(written);
+                    native.claim_env(|| REFUSED.get().unwrap().clear()).unwrap();
+                    assert!(!emptied(block));
+                    native.emit("sea:env", r#"{"wind": 9}"#, true).unwrap();
+                    None
+                }
+                // The name is free again.
+                "engine" => {
+                    assert!(emptied(REFUSED.get().unwrap()));
+                    PANICKED.get_or_init(written);
+                    native
+                        .claim_env(|| PANICKED.get().unwrap().clear())
+                        .unwrap();
+                    assert_eq!(native.block_name("sea:env", true).as_deref(), Ok("sea:env"));
+                    assert!(native.block_name("a:env", true).is_err());
+                    native.emit("sea:env", r#"{"wind": 3}"#, true).unwrap();
+                    native.key("F2", true).unwrap();
+                    boxed(native, |_, event| !matches!(event, PluginEvent::Key(_)))
+                }
+                "second" => {
+                    let refused = native.claim_env(|| {}).unwrap_err();
+                    assert_eq!(refused, "sea:env is published by the mod engine already");
+                    assert!(native.emit("sea:env", "{}", false).is_err());
+                    boxed(native, |_, _| true)
+                }
+                _ => {
+                    native.listen("sea:env", true).unwrap();
+                    native.key("F3", true).unwrap();
+                    boxed(native, move |native, event| {
+                        match event {
+                            PluginEvent::Message { from, name, value } => {
+                                tx.send(format!("{from}:{name} {value}")).unwrap()
+                            }
+                            // Listening again gives the kept one.
+                            PluginEvent::Key(_) => {
+                                native.listen("sea:env", false).unwrap();
+                                native.listen("sea:env", true).unwrap();
+                            }
+                            _ => {}
+                        }
+                        true
+                    })
+                }
+            }
+        },
+    )
+    .unwrap();
+    let script = |wanted: &str| while !next(&rx).contains(wanted) {};
+    assert_eq!(next(&plugin_rx), r#"sea:env {"wind": 3}"#);
+    script("script 3");
+    host.press(0x72);
+    assert_eq!(next(&plugin_rx), r#"sea:env {"wind": 3}"#);
+    assert!(!emptied(PANICKED.get().unwrap()));
+    // The engine gets no more events.
+    host.press(0x71);
+    assert_eq!(next(&plugin_rx), "sea:env {}");
+    assert!(emptied(PANICKED.get().unwrap()));
+    script("script nil");
+    host.press(0x72);
+    assert_eq!(next(&plugin_rx), "sea:env {}");
 }
