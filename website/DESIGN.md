@@ -31,10 +31,10 @@ Bowlby One for titles, names and numbers, never for sentences. Familjen Grotesk 
 ## Parts
 
 - **Album page**: lemon with printed dots, a white cut edge, radius 16. One on the start page and one on the 404 page.
-- **Slot**: a dashed ink frame around a real picture from the game, only cropped. The words under it say what is real and what is drawn.
+- **Slot**: a dashed ink frame around a real picture from the game, only cropped or put side by side. The words under it say what it shows.
 - **Sticker**: anything from the sea has a white die-cut edge (`Animal`). One for each section, beside the title, never on words.
 - **White page**: holds a demo, radius 16. Demos are printed in dots on an ink panel (`src/demos/engrave.js`).
-- **Peel**: the sticker folds along a real line and follows the pointer; a slider does the same for the keyboard.
+- **Feature stickers**: numbered, a white edge, set a little askew. They are radio buttons: the picked one is straight, on coral, and fills the slot.
 
 ## Motion
 

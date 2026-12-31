@@ -3,9 +3,9 @@ import { Animal } from '../animal'
 import { Icon } from '../icon'
 import { Testers } from '../testers'
 import { Button } from '../ui/button'
-import { Peel } from './peel'
+import { Stickers } from './stickers'
 
-/** The first page of the album: one match with a sticker on it, and the pack to take home. */
+/** The first page of the album: what Sea does, as stickers, and the pack to take home. */
 export function Hero({ paused, togglePause }: { paused: boolean; togglePause: () => void }) {
   return (
     <div className="hero">
@@ -19,19 +19,17 @@ export function Hero({ paused, togglePause }: { paused: boolean; togglePause: ()
       <div className="spread">
         <h1>Stick a mod on it. Peel it off again.</h1>
         <div className="first">
-          <Peel />
-          <p className="taken">Arsenal v Aston Villa in FL_2027, a picture from the game without mods. The snow sticker is a drawing.</p>
+          <Stickers />
         </div>
         <div className="pack">
           <p className="word">Sea</p>
-          <img src="/ball.svg" width="190" height="190" alt="" />
+          <img src="/logo.svg" width="190" height="190" alt="" />
           <p>A mod loader and mod engine for FL_2027. The game's own files stay as they are underneath.</p>
           <Button asChild variant="ink"><a href={RELEASE}>Download</a></Button>
           <p className="release">{version} preview</p>
           <p className="ways"><a href="#install">How to install</a><a href="#make">Build with an agent</a></p>
         </div>
         <Animal name="jellyfish" width={104} className="float one" />
-        <Animal name="fish-school" width={150} className="float two" />
         <Animal name="coral-fan" width={150} className="three" />
       </div>
       <div className="notes">

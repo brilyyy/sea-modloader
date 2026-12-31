@@ -144,18 +144,18 @@
   .spread { position: relative; margin-left: var(--left); width: calc(100vw - var(--left) - 56px); padding: 28px 16px 24px; border-radius: 16px; --foreground: var(--on-album); color: var(--on-album); background: var(--dots), var(--album); box-shadow: 0 0 0 6px #fff, 0 18px 30px -8px #06303f73; }
   .spread h1 { color: var(--title); font-size: clamp(32px, 9.4vw, 44px); line-height: 1.04; letter-spacing: -.01em; }
   .slot { position: relative; margin-top: 20px; }
-  .slot picture { display: block; border: 3px dashed var(--foreground); background: var(--ink); }
-  .slot picture img { display: block; width: 100%; height: auto; }
-  .slot .number { position: absolute; right: 0; top: 100%; padding: 4px 14px; background: var(--foreground); color: var(--album); font: 400 20px/30px var(--font-display); }
-  .peel { position: absolute; right: -1.5%; top: 9%; width: 64%; height: auto; overflow: visible; rotate: 3deg; pointer-events: none; filter: drop-shadow(0 5px 5px #10264A59); }
-  .peel .flap { filter: drop-shadow(-3px 5px 5px #10264A66); }
-  .peel .grab { fill: transparent; pointer-events: all; cursor: grab; touch-action: none; }
-  .peel .grab:active { cursor: grabbing; }
-  @media (prefers-reduced-motion: no-preference) { .peel { animation: press .5s .25s cubic-bezier(.22, 1, .36, 1) backwards; } }
+  .slot > img { display: block; width: 100%; height: auto; border: 3px dashed var(--foreground); background: var(--ink); }
+  .stickers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; border: 0; padding: 0; }
+  .stickers label { display: block; padding: 5px 5px 4px; border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; filter: drop-shadow(0 3px 3px #10264A59); rotate: -2deg; }
+  .stickers label:nth-of-type(even) { rotate: 2deg; }
+  .stickers label:has(:checked) { rotate: 0deg; background: var(--coral); translate: 0 -4px; }
+  .stickers label:has(:focus-visible) { outline: 3px solid var(--foreground); outline-offset: 3px; }
+  .stickers img { display: block; width: 100%; height: auto; border-radius: 4px; }
+  .stickers span { display: block; margin-top: 3px; font-size: 13px; line-height: 17px; font-weight: 700; text-align: center; }
+  .stickers b { font: 400 13px var(--font-display); }
+  @media (prefers-reduced-motion: no-preference) { .slot > img { animation: press .45s cubic-bezier(.22, 1, .36, 1) backwards; } .stickers label { transition: rotate .2s, translate .2s; } }
   @keyframes press { from { scale: 1.09; rotate: 6deg; filter: drop-shadow(0 26px 18px #10264A59); } }
-  .peel-by-hand { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 14px; font-weight: 700; }
-  .peel-by-hand input { flex: 1 1 180px; max-width: 340px; height: 44px; accent-color: var(--foreground); cursor: grab; }
-  .taken { font-size: 15px; line-height: 21px; }
+  .taken { margin-top: 10px; min-height: 42px; font-size: 15px; line-height: 21px; }
   .pack { --foreground: var(--ink); --background: #fff; color: var(--ink); --dots: radial-gradient(#FFFFFF2E 1.6px, transparent 2px) 0 0 / 12px 12px; position: relative; margin: 28px auto 0; max-width: 340px; padding: 40px 24px 20px; background: var(--dots), var(--coral); text-align: center; mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 24px 12px repeat-x, linear-gradient(#000 0 0) 0 11px / 100% 100% no-repeat; }
   .pack .word { font: 400 52px/1 var(--font-display); }
   .pack img { width: 132px; height: 132px; margin: 14px auto; border-radius: 50%; box-shadow: 0 0 0 6px #fff; }
@@ -172,11 +172,11 @@
     .spread h1 { font-size: clamp(42px, 4.3vw, 62px); }
     .spread .first { grid-column: 1; }
     .slot { margin-top: 26px; }
-    .peel { right: -4%; top: 12%; width: 61%; }
+    .stickers { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .pack { grid-column: 2; grid-row: 1 / span 2; align-self: start; margin: 0; padding: 44px 26px 22px; }
     .pack img { width: 172px; height: 172px; }
     .spread > .three { display: block; } @media (min-width: 1280px) { .spread > .animal { display: block; } }
-    .spread > .one { left: -46px; bottom: 96px; rotate: -10deg; } .spread > .two { left: 45%; bottom: 52px; } .spread > .three { right: -30px; bottom: -34px; rotate: 6deg; }
+    .spread > .one { left: -54px; bottom: 210px; rotate: -10deg; } .spread > .three { right: -30px; bottom: -34px; rotate: 6deg; }
     .notes { width: min(1160px, var(--line) - var(--left) - var(--ball) / 2 - 24px); }
   }
   @media (prefers-reduced-motion: no-preference) { .float { animation: hover 6s ease-in-out infinite alternate; } .paused .float { animation-play-state: paused; } }
